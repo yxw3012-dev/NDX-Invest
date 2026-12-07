@@ -407,9 +407,7 @@ internal class YjbReadController(private val activity:ComponentActivity,private 
                     };booted=true;try{buyRows=buyRepository.restore();sellRows=sellRepository.restore()}catch(_:BuyFailure){render(buildJsonObject {put("localError","本地交易历史无法读取，已阻止新交易保存。")})};try{planState=plans.restore()}catch(_:Exception){render(buildJsonObject {put("localError","本地定投计划无法恢复，未创建任何交易。")})}
                     repository.restore(buyGateway::cachedSnapshot)
                     publish()
-                    if (admission.begin(true)) {
-                        try { refreshAll(startup = true) } finally { admission.finish() }
-                    }
+                    admission.completeStartupRead { refreshAll(startup = true) }
                 }
                 "refresh"->if(manual)refreshAll() else post("boot")
             }
