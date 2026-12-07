@@ -164,8 +164,8 @@ class DcaRepository(private val storage:DcaStorage,private val buyStorage:BuySto
         val t=buys.createFromPlannedNav(occurrence.input,occurrence.transactionId,id,nav.date,occurrence.officialNav!!)
         save(finish(s,occurrence));t
     }
-    suspend fun checked(ids:Set<String>,problem:BuyProblem?,observed:LocalDate?=null)=mutex.withLock {
-        val s=storage.read();save(s.copy(plans=s.plans.map {if(it.id in ids)it.copy(lastCheckedAt=if(problem==null)now()else it.lastCheckedAt,automationProblem=problem,lastObservedNavDate=if(problem==null)listOfNotNull(it.lastObservedNavDate,observed).maxOrNull()else it.lastObservedNavDate)else it}));Unit
+    suspend fun checked(ids:Set<String>,problem:BuyProblem?,observed:LocalDate?=null,resolvedReviews:Set<String> = emptySet())=mutex.withLock {
+        val s=storage.read();save(s.copy(catchupReviews=s.catchupReviews.map {if(it.id in resolvedReviews && it.decision==CatchupDecision.PENDING)it.copy(decision=CatchupDecision.SUPERSEDED,decidedAt=now()) else it},plans=s.plans.map {if(it.id in ids)it.copy(lastCheckedAt=if(problem==null)now()else it.lastCheckedAt,automationProblem=problem,lastObservedNavDate=if(problem==null)listOfNotNull(it.lastObservedNavDate,observed).maxOrNull()else it.lastObservedNavDate)else it}));Unit
     }
     suspend fun requestCatchupReview(fund:BuyFund,slots:List<DcaCatchupSlot>,baseline:BuyBaseline)=mutex.withLock {
         require(slots.isNotEmpty()&&slots.size<=DcaCatchup.MAX_REVIEW_SLOTS)

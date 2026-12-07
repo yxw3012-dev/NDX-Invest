@@ -1,22 +1,15 @@
 # NDX Invest
 
-NDX Invest 是一款 Android 基金记账工具。你可以记录基金持仓和买卖、查看收益，并跟踪纳斯达克 100 指数的行情和回撤。持仓、交易和定投计划保存在手机上，无需绑定养基宝或基金销售平台。
+维护前请先读 [维护交接](HANDOFF.md)。
 
-## 主要功能
+当前正式版：Android Production，当前手机安装包名 `com.ndxinvest.app.parallel`，应用名称 NDX Invest。
 
-- **添加基金与管理持仓**：按基金名称或代码搜索，录入已有份额和单位成本，查看持仓市值与收益。
-- **买卖与定投记账**：记录买入、卖出并设置定投计划。按对应日期的正式净值计算，缺少净值时保留待确认状态。
-- **收益分析**：查看持有收益、持有收益率和年化收益率。历史数据不足时，部分指标会显示为 `--`。
-- **NDX100 行情与回撤**：查看纳斯达克 100 指数行情、历史表现和回撤，并设置关注的回撤档位。
+- [运维手册](docs/maintenance/OPERATIONS.md)：构建、安装、版本更新、故障排查与清理边界。
+- [目录分类](docs/maintenance/FILE_MAP.md)：哪些是源码、证据、工具、产物。
+- [本次清理记录](docs/maintenance/CLEANUP_2026-11-01.md)。
+- [当前正式 APK](releases/current/NDX-Invest.apk) 与 [校验信息](releases/current/manifest.json)。
+- [软件架构](docs/current/ARCHITECTURE.md)、[业务决策](docs/current/DECISIONS.md)。
+- [定投/队列](docs/current/DCA_QUEUE_CALENDAR.md)、[写入恢复](docs/current/WRITE_RECOVERY.md)、[撤销回退](docs/current/TRANSACTION_UNDO.md)。
 
-基金搜索和正式净值使用天天基金数据。应用内的买卖及定投仅用于记账，不会向基金销售平台下单或扣款。
+日常修改从 `app/`、`yjb/read/`、`frontend-v2/` 开始。持仓、交易和定投计划保存在本机，基金净值来自天天基金。
 
-## 从源码构建
-
-准备 JDK 17、Android SDK 36 和 Build Tools 36.0.0。在 Android Studio 中打开项目并配置 SDK，或在本地 `local.properties` 中设置 `sdk.dir`，然后运行：
-
-```powershell
-.\gradlew.bat :app:assembleProductionDebug
-```
-
-生成的 APK 位于 `app/build/outputs/apk/production/debug/`。

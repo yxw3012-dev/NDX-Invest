@@ -11,6 +11,13 @@
   };
   let sources = {indexStatus:'读取中', fxStatus:'读取中', historyStatus:'读取中', lastUpdatedAt:'--'};
   const tierLabel = i => ['第一档','第二档','第三档','第四档','第五档','第六档','第七档','第八档'][i] || `第${i+1}档`;
+  let includeHoldingRefresh=false;
+  function refreshStatus(state) {
+    const holdings=includeHoldingRefresh ? state.holdingsState : null;
+    const refreshing=!!market.refreshing || holdings?.refreshCycle==='RUNNING';
+    const refreshError=[market.refreshError,holdings?.refreshError].filter(Boolean).join('；');
+    return {refreshing,refreshError,refreshSucceeded:!refreshing && !refreshError && !!market.refreshSucceeded};
+  }
   function projection(state) {
     const tiers = state.nd100Strategy.tiers;
     const known = market.drawdownRate !== null && Number.isFinite(Number(market.drawdownRate));
@@ -18,7 +25,7 @@
     let active=-1;
     if(known) tiers.forEach((t,i) => {if(magnitude>=Number(t.drawdownThreshold)) active=i;});
     return {
-      ...state.nd100, ...market,
+      ...state.nd100, ...market, ...refreshStatus(state),
       stages:[{label:'观察',range:'0%',color:'#b5c5b8',active:known&&active===-1}, ...tiers.map((t,i) => ({
         label:tierLabel(i), range:`-${t.drawdownThreshold}%`,color:['#8cb49b','#589975','#397d5b','#285f45'][Math.min(i,3)],active:known&&i===active,
       }))],
@@ -57,7 +64,12 @@
     const fx=doc.querySelector('.fx-value');if(fx)fx.title=m.fxUpdatedText;
     const label=doc.querySelector('.drawdown-head .small-label');
     if(label)label.title=m.drawdownBasisText;
-    doc.defaultView.V2HomeRefresh?.update(!!m.refreshing,!!m.refreshSucceeded,m.refreshError);
+    const status=refreshStatus(state);
+    if(includeHoldingRefresh && Object.keys(status).some(key=>m[key]!==status[key])){
+      apply();
+      return;
+    }
+    doc.defaultView.V2HomeRefresh?.update(m.refreshing,m.refreshSucceeded,m.refreshError);
   }
   function attachFrame() {
     const frame=document.getElementById('frameNDX100');if(!frame)return;
@@ -67,6 +79,8 @@
         button.dataset.marketReadBound='true';
         button.addEventListener('click',() => {
           market={...market,refreshing:true,refreshSucceeded:false};
+          includeHoldingRefresh=!!window.NDX_LOCAL_PORTFOLIO;
+          if(includeHoldingRefresh)base.startHoldingSync();
           apply();window.NDXMarketRead.post('refresh');queueMicrotask(frameCopy);
         });
       }

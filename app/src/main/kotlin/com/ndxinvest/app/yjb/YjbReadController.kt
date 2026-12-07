@@ -167,7 +167,7 @@ internal class YjbReadController(private val activity:ComponentActivity,private 
         try {
             val result=RefreshBatch.run(
                 read={repository.refresh();readError()},
-                check={NativeDcaAutomation.checkWithinGate(activity.applicationContext,notify=false)},
+                check={NativeDcaAutomation.checkWithinGate(activity.applicationContext,notify=false,updateCatchup=true)},
                 finalRead={changed->
                     buyRows=buyStorage.read();sellRows=sellStorage.read();planState=planStorage.read()
                     refreshLocalNavs();if(changed){repository.refresh();readError()}else ""
@@ -321,7 +321,7 @@ internal class YjbReadController(private val activity:ComponentActivity,private 
         BuyProblem.NAV_DATE_UNRESOLVED->"候选日期暂无正式净值，尚不能确认是否休市，继续等待。"
         BuyProblem.AUTH_EXPIRED->"登录已失效，请重新登录。"
         BuyProblem.WRITE_PENDING->"写入结果尚在核对，仅重新读取，不会重复提交持仓。"
-        BuyProblem.CATCHUP_REVIEW->"定投积压期次需确认，请查看当前基金的计划管理。"
+        BuyProblem.CATCHUP_REVIEW->"有待补记的定投期次，请刷新以自动补记。"
         BuyProblem.RATE_LIMITED->"净值请求频繁，已暂停请求，请稍后重新读取核对。"
         BuyProblem.STORAGE->"本地交易未能安全保存，请重试。"
         BuyProblem.ACCOUNT_MISMATCH->"当前账户或基金与交易不匹配，请重新同步核对。"
@@ -401,7 +401,13 @@ internal class YjbReadController(private val activity:ComponentActivity,private 
                         android.util.Log.w("NdxMigration",message)
                         render(buildJsonObject {put("accountStatus","CONNECTED");put("holdingsStatus","ERROR");put("errorMessage","暂时无法打开本地持仓，请重试。")})
                         return@withLock
-                    };booted=true;try{buyRows=buyRepository.restore();sellRows=sellRepository.restore()}catch(_:BuyFailure){render(buildJsonObject {put("localError","本地交易历史无法读取，已阻止新交易保存。")})};try{planState=plans.restore()}catch(_:Exception){render(buildJsonObject {put("localError","本地定投计划无法恢复，未创建任何交易。")})};repository.restore();refreshLocalNavs();publish()}
+                    };booted=true;try{buyRows=buyRepository.restore();sellRows=sellRepository.restore()}catch(_:BuyFailure){render(buildJsonObject {put("localError","本地交易历史无法读取，已阻止新交易保存。")})};try{planState=plans.restore()}catch(_:Exception){render(buildJsonObject {put("localError","本地定投计划无法恢复，未创建任何交易。")})}
+                    repository.restore(buyGateway::cachedSnapshot)
+                    publish()
+                    repository.refresh()
+                    refreshLocalNavs()
+                    publish()
+                }
                 "refresh"->if(booted)refreshAll() else post("boot")
             }
             if(action=="boot")try{recoverCreation()}catch(e:CancellationException){throw e}catch(_:Exception){render(buildJsonObject {put("localError","上一笔提交结果暂无法安全核对，请勿重复提交。")})}

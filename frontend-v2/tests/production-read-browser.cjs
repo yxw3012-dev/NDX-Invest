@@ -24,6 +24,7 @@ const data={displayName:'只读测试账户',maskedId:'138****0000',lastSyncAt:'
   await page.goto('http://127.0.0.1:4199');await holdings.locator('.total-amount').waitFor();
   await check('local-portfolio-opens-without-login',async()=>{
    assert.equal((await state()).holdings.length,0);await nav('持仓');
+   assert.equal(await holdings.locator('#gapHoldingStatus').isVisible(),false);
    await apply('EMPTY','CONNECTED',{...data,holdings:[],details:[]});
    assert.match(await holdings.locator('#gapHoldingStatus').innerText(),/暂无基金/);
    await holdings.locator('#fundAddEmpty').waitFor();
@@ -62,9 +63,9 @@ const data={displayName:'只读测试账户',maskedId:'138****0000',lastSyncAt:'
    assert.equal(await page.evaluate(back),true);await holdings.locator('#level3Back').click();await page.waitForTimeout(1000);await holdings.locator('#sheetHandleZone').press('Enter');await page.waitForTimeout(650);
   });
   await check('refresh-keeps-visible-data-cache-error-empty-and-auth-state',async()=>{
-   for(const status of ['REFRESHING','OFFLINE_CACHE']){await apply(status);assert.equal(await holdings.locator('.fund-card').count(),2);assert.equal(await holdings.locator('#gapHoldingStatus').isVisible(),false);}
+   for(const status of ['REFRESHING','OFFLINE_CACHE','INITIAL_LOADING','NOT_CONNECTED']){await apply(status);assert.equal(await holdings.locator('.fund-card').count(),2);assert.equal(await holdings.locator('#gapHoldingStatus').isVisible(),false);}
    assert.match((await state()).holdingsState.lastSyncAt,/2026-10-02/);
-   for(const status of ['ERROR','AUTH_EXPIRED','INITIAL_LOADING']){await apply(status,status==='AUTH_EXPIRED'?'AUTH_EXPIRED':'CONNECTED');assert.equal((await state()).holdings.length,2);assert.equal(await holdings.locator('#gapHoldingStatus').isVisible(),true);}
+   for(const status of ['ERROR','AUTH_EXPIRED']){await apply(status,status==='AUTH_EXPIRED'?'AUTH_EXPIRED':'CONNECTED');assert.equal((await state()).holdings.length,2);assert.equal(await holdings.locator('#gapHoldingStatus').isVisible(),true);}
    await apply('EMPTY','CONNECTED',{...data,holdings:[],details:[],overview:{amount:'¥0',metrics:['¥0','¥0','--','--']}});assert.match(await holdings.locator('#gapHoldingStatus').innerText(),/添加基金/);assert.equal(await holdings.locator('.fund-card').count(),0);
    await apply('READY');
   });
@@ -120,7 +121,7 @@ const data={displayName:'只读测试账户',maskedId:'138****0000',lastSyncAt:'
    await nav('我的');await page.frameLocator('#frameMine').locator('.setting-row').filter({hasText:'数据状态'}).click();await apply('OFFLINE_CACHE');
    assert.match(await page.locator('#settingsScroll').innerText(),/本地持仓/);assert.equal(await page.locator('#settingsPage').evaluate(n=>n.classList.contains('is-dark')),true);
    await page.locator('[data-gap-action=holding-sync]').click();assert.equal((await page.evaluate(()=>readCommands)).at(-1),'refresh');assert.equal(await page.locator('[data-gap-action=account], [data-gap-action=disconnect]').count(),0);
-   await apply('NOT_CONNECTED','NOT_CONNECTED',{...data,displayName:'',maskedId:'',lastSyncAt:'',holdings:[],details:[],overview:{amount:'--',metrics:['--','--','--','--']}});assert.match(await page.locator('#settingsScroll').innerText(),/正在打开持仓/);assert.equal((await state()).holdings.length,0);
+   await apply('NOT_CONNECTED','NOT_CONNECTED',{...data,displayName:'',maskedId:'',lastSyncAt:'',holdings:[],details:[],overview:{amount:'--',metrics:['--','--','--','--']}});assert.equal((await state()).holdings.length,data.holdings.length);
   });
   await check('initial-position-details-edit-only-holding-start-date',async()=>{
    await page.locator('#settingsBack').click();await page.waitForTimeout(300);
@@ -244,6 +245,19 @@ const data={displayName:'只读测试账户',maskedId:'138****0000',lastSyncAt:'
     await records.locator('.back').click();await page.waitForTimeout(350);
     for(const type of ['buy','sell']){await holdings.locator('.action-button.'+type).click();assert.equal(await page.locator('#buyRemark').count(),0);assert.equal(await page.locator('.buy-section-label').filter({hasText:/^备注$/}).count(),0);await page.locator('#buyBack').click();await page.waitForTimeout(350);}
    }
+  });
+  await check('home-refresh-waits-for-local-catchup',async()=>{
+   await apply('READY');
+   await page.evaluate(()=>MarketReadApply({nd100:{refreshing:false,refreshSucceeded:true}}));
+   await nav('NDX100');
+   const refresh=page.frameLocator('#frameNDX100').locator('#refreshButton');
+   const count=await page.evaluate(()=>readCommands.length);
+   await refresh.click();
+   assert.deepEqual(await page.evaluate(n=>readCommands.slice(n),count),['refresh']);
+   await page.evaluate(()=>MarketReadApply({nd100:{refreshing:false,refreshSucceeded:true}}));
+   assert.equal(await refresh.getAttribute('data-refresh-phase'),'loading');
+   await page.evaluate(data=>YjbReadApply({data,accountStatus:'CONNECTED',holdingsStatus:'READY',refreshCycle:{status:'SUCCESS'}}),data);
+   assert.equal(await refresh.getAttribute('data-refresh-phase'),'success');
   });
   assert.deepEqual(requests,[],'read bridge must not issue browser HTTP requests');
   fs.mkdirSync(path.join(root,'artifacts'),{recursive:true});fs.writeFileSync(path.join(root,'artifacts/production-read-browser.json'),JSON.stringify({passed:true,environment:'host browser with fake native bridge; no live credentials',results,errors,externalRequests:requests},null,2));

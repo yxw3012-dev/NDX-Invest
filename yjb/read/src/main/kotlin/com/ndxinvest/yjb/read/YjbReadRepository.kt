@@ -44,9 +44,9 @@ class YjbReadRepository(private val api:YjbReadApi?,private val storage:YjbReadS
     private var lastHolding="NOT_CONNECTED"
     private var epoch=0L
     private val operations=Mutex()
-    suspend fun restore() {
+    suspend fun restore(cachedSnapshot: (suspend () -> JsonObject)? = null) {
         loadImports()
-        if(localSnapshot!=null){refresh();return}
+        if(localSnapshot!=null){refreshFrom(cachedSnapshot ?: localSnapshot);return}
         current=try {storage.snapshot()?.let { YjbMapper.map(it) }}catch(_:Exception){null}
         val token=try{storage.token()}catch(_:Exception){null}
         if(token==null){current=null;publish("NOT_CONNECTED","NOT_CONNECTED");return}
@@ -67,14 +67,16 @@ class YjbReadRepository(private val api:YjbReadApi?,private val storage:YjbReadS
         if(!saved){loginFailed();return}
         publish("CONNECTED","INITIAL_LOADING");refresh()
     }
-    suspend fun refresh() {
+    suspend fun refresh() = refreshFrom(localSnapshot)
+
+    private suspend fun refreshFrom(snapshot: (suspend () -> JsonObject)?) {
         if(!operations.tryLock())return
         val version=epoch
         try {
             val token=if(localSnapshot==null) storage.token()?:run{publish("NOT_CONNECTED","NOT_CONNECTED");return} else null
             publish("CONNECTED",if(current==null)"INITIAL_LOADING" else "REFRESHING")
             try {
-                val raw=localSnapshot?.invoke()?:requireNotNull(api).snapshot(requireNotNull(token));val mapped=YjbMapper.map(raw)
+                val raw=snapshot?.invoke()?:requireNotNull(api).snapshot(requireNotNull(token));val mapped=YjbMapper.map(raw)
                 if(version!=epoch)return
                 // Cache writes are awaited before disconnect can erase them.
                 loadImports()

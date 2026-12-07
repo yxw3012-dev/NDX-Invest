@@ -83,6 +83,24 @@ class CalendarQueueTest {
         assertTrue(f.bs.read().isEmpty());f.buy("2026-10-14")
         assertEquals(setOf(BuyProblem.CATCHUP_REVIEW),f.queue().run(setOf("1")).problems);assertEquals(0,f.posts)
     }
+    @Test fun refreshRecoversPendingBatchAndWaitsForMissingNavWithoutDuplicates()=runTest {
+        val f=F()
+        val accounts=setOf("1")
+        f.plan()
+        f.at("2026-10-14")
+        listOf("08","09","12","13","14").forEach {f.nav("2026-10-"+it)}
+        assertEquals(setOf(BuyProblem.CATCHUP_REVIEW),f.engine().materializeDue(accounts).problems)
+        f.at("2026-10-15")
+        assertTrue(f.engine().materializeDue(accounts,updateCatchup=true).problems.isEmpty())
+        assertEquals(CatchupDecision.SUPERSEDED,f.ds.read().catchupReviews.single().decision)
+        assertEquals(5,f.queue().run(accounts).synced)
+        assertEquals(BuyStatus.WAITING_NAV,f.bs.read().last().status)
+        f.nav("2026-10-15")
+        f.engine().materializeDue(accounts,updateCatchup=true)
+        assertEquals(1,f.queue().run(accounts).synced)
+        assertEquals(6,f.bs.read().size)
+        assertEquals(6,f.posts)
+    }
     @Test fun secondSellCannotOversellAfterVerifiedPredecessor()=runTest {
         val f=F();f.at("2026-10-08",10)
         f.sellRepo().create(SellInput(f.fund,BigDecimal("80"),BigDecimal.ZERO,LocalDate.parse("2026-10-08"),CutoffType.BEFORE_1500),autoSync=true)

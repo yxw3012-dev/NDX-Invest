@@ -95,7 +95,7 @@ class DcaNavEngine(private val storage:DcaStorage,private val buyStorage:BuyStor
         return Report(synced,errors)
     }
     /** Production calendar generation only. All writes are delegated to the unified trade queue. */
-    suspend fun materializeDue(accounts:Set<String>):Report {
+    suspend fun materializeDue(accounts:Set<String>,updateCatchup:Boolean=false):Report {
         val state=plans.restore();val errors=mutableSetOf<BuyProblem>()
         val active=state.plans.filter {it.fund.accountId in accounts&&it.enabled&&!it.deleted}
         val local=now().atZone(ZoneId.of("Asia/Shanghai"))
@@ -116,7 +116,9 @@ class DcaNavEngine(private val storage:DcaStorage,private val buyStorage:BuyStor
                 date=date.plusDays(1)
             }
             val unapproved=slots.filter {slot->current.catchupReviews.none {r->r.decision==CatchupDecision.APPROVED&&r.slots.any {it.planId==slot.planId&&it.date==slot.date&&it.versionRevision==slot.versionRevision&&it.amount.compareTo(slot.amount)==0&&it.feeRate.compareTo(slot.feeRate)==0}}}
-            if(unapproved.isNotEmpty()&&(current.catchupReviews.any {it.fund.uiId==fund.uiId&&it.decision==CatchupDecision.PENDING}||DcaCatchup.needsReview(unapproved,group,now()))) {
+            val pending=current.catchupReviews.filter {it.fund.uiId==fund.uiId&&it.decision==CatchupDecision.PENDING}
+            if(updateCatchup && pending.any { !it.baseline.equivalent(gateway.current(fund)) })throw BuyFailure(BuyProblem.EXTERNAL_CHANGED)
+            if(!updateCatchup&&unapproved.isNotEmpty()&&(current.catchupReviews.any {it.fund.uiId==fund.uiId&&it.decision==CatchupDecision.PENDING}||DcaCatchup.needsReview(unapproved,group,now()))) {
                 // Existing catchup review stores actual formal NAV evidence. Do not invent NAV in its persisted slots.
                 val history=gateway.officialHistory(fund)
                 if(history.map {it.date}.distinct().size!=history.size||history.any {it.date>local.toLocalDate()||it.value.signum()<=0})throw BuyFailure(BuyProblem.NAV_PROTOCOL)
@@ -130,7 +132,7 @@ class DcaNavEngine(private val storage:DcaStorage,private val buyStorage:BuyStor
                 if(!(last?.submittedTarget?:review.baseline).equivalent(gateway.current(fund)))throw BuyFailure(BuyProblem.EXTERNAL_CHANGED)
             }
             for(slot in slots)plans.executeScheduled(slot.planId,slot.date)
-            plans.checked(group.map {it.id}.toSet(),null)
+            plans.checked(group.map {it.id}.toSet(),null,resolvedReviews=if(updateCatchup)pending.map {it.id}.toSet() else emptySet())
         }catch(e:CancellationException){throw e}
         catch(e:BuyFailure){errors+=e.problem;plans.checked(group.map {it.id}.toSet(),e.problem);if(e.problem in setOf(BuyProblem.AUTH_EXPIRED,BuyProblem.STORAGE,BuyProblem.RATE_LIMITED))break}
         return Report(0,errors)

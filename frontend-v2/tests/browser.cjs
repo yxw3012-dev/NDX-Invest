@@ -47,9 +47,14 @@ const results=[];
  await check('02-buy-date-fee',async p=>{
   await trade(p,'buy');await p.locator('#buyAmount').fill('1000');await p.locator('#buyFeeRate').fill('1');
   assert.equal(await p.locator('#buyFeeAmount').innerText(),'9.90元');
-  await p.locator('#dateRow').click();await p.locator('#buyMonthWheel').focus();await p.keyboard.press('Home');await p.keyboard.press('ArrowDown');
+  const today=await p.evaluate(()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date()));
+  const [year,month,day]=today.split('-');
+  await p.locator('#dateRow').click();
+  assert.equal(await p.locator('#buyMonthWheel [aria-selected=true]').innerText(),month+'月');
+  assert.equal(await p.locator('#buyDayWheel [aria-selected=true]').innerText(),day+'日');
+  await p.locator('#buyMonthWheel').focus();await p.keyboard.press('Home');await p.keyboard.press('ArrowDown');
   await p.locator('#buyDayWheel').focus();await p.keyboard.press('End');await p.locator('#buyPeriodWheel').focus();await p.keyboard.press('End');
-  await saveShot(p,'date-wheel');await p.locator('#buyDateConfirm').click();assert.equal(await p.locator('#buyDateISO').inputValue(),'2026-02-28');assert.equal(await p.locator('#buyTimePeriod').inputValue(),'after');
+  await saveShot(p,'date-wheel');await p.locator('#buyDateConfirm').click();assert.equal(await p.locator('#buyDateISO').inputValue(),year+'-02-'+new Date(Number(year),2,0).getDate());assert.equal(await p.locator('#buyTimePeriod').inputValue(),'after');
   await p.waitForTimeout(400);assert.equal(await p.locator('#buyPage').evaluate(n=>n.scrollTop),0,'date wheel focus must not scroll overlay');assert.equal(await p.locator('.buy-page-shell').evaluate(n=>n.getBoundingClientRect().y),0,'transaction header must remain on screen');
   await p.locator('#dateRow').click();await p.keyboard.press('Escape');assert.equal(await p.locator('#buyDateSheet').getAttribute('aria-hidden'),'true');
   const before=await state(p);await p.locator('#buySubmit').click();const after=await state(p);

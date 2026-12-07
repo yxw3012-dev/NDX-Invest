@@ -178,20 +178,29 @@ internal class LocalPortfolio(context: Context) : BuyGateway {
         return dates[date]
     }
 
-    suspend fun snapshot(): JsonObject {
+    suspend fun snapshot(): JsonObject = buildSnapshot(cachedOnly = false)
+
+    suspend fun cachedSnapshot(): JsonObject = buildSnapshot(cachedOnly = true)
+
+    private suspend fun buildSnapshot(cachedOnly: Boolean): JsonObject {
+        var cachedRows: Map<String, JsonObject>? = null
+        suspend fun cachedNav(code: String): OfficialBuyNav? {
+            val entries = cachedRows ?: navStorage.read().map { it.jsonObject }
+                .associateBy { it.getValue("fundId").jsonPrimitive.content }.also { cachedRows = it }
+            val nav = entries[code]?.get("navs")?.jsonArray?.lastOrNull()?.jsonObject ?: return null
+            return OfficialBuyNav(LocalDate.parse(nav.getValue("day").jsonPrimitive.content),
+                nav.getValue("unit_net").jsonPrimitive.content.toBigDecimal())
+        }
+
         val rows = positions.read().map { it.jsonObject }
         val funds = rows.map { row ->
             val code = row.getValue("code").jsonPrimitive.content
             val fund = BuyFund(accountOf(row), row.getValue("fund_id").jsonPrimitive.content, code, row.getValue("short_name").jsonPrimitive.content)
-            val nav = try {
+            val nav = if (cachedOnly) cachedNav(code) else try {
                 officialHistory(fund).lastOrNull()
             } catch (e: BuyFailure) {
                 if (e.problem !in setOf(BuyProblem.NETWORK, BuyProblem.NAV_PROTOCOL)) throw e
-                navStorage.read().map { it.jsonObject }.singleOrNull { it["fundId"]?.jsonPrimitive?.content == code }
-                    ?.get("navs")?.jsonArray?.lastOrNull()?.jsonObject?.let {
-                        OfficialBuyNav(LocalDate.parse(it.getValue("day").jsonPrimitive.content),
-                            it.getValue("unit_net").jsonPrimitive.content.toBigDecimal())
-                    }
+                cachedNav(code)
             }
             val shares = row.getValue("hold_share").jsonPrimitive.content.toBigDecimal()
             val cost = shares.multiply(row.getValue("hold_cost").jsonPrimitive.content.toBigDecimal())

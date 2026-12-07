@@ -58,6 +58,11 @@
       if(recovery.result)feedback(recovery.result);else checkRecovery();}
     const state = base.getState(), data = payload.data;
     if(!data){if(payload.buyResult){feedback(payload.buyResult);if(payload.buyResult.undoDeleted)node('settingsBack')?.click();}if(payload.contributionResult)window.V2InitialContributions?.result(payload.contributionResult);return;}
+    // Local startup can report a transient empty snapshot before the saved portfolio is ready.
+    if(window.NDX_LOCAL_PORTFOLIO && state.holdings.length && !data.holdings.length &&
+       ['NOT_CONNECTED','INITIAL_LOADING'].includes(payload.holdingsStatus) && !payload.refreshCycle){
+      return;
+    }
     const lastSyncAt = data.lastSyncAt || '尚未同步';
     const errorMessage = payload.errorMessage || '';
     const plans=payload.plans||state.plans;

@@ -39,6 +39,26 @@ private class MemoryStorage:YjbReadStorage {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReadIntegrationTest {
+    @Test fun localHoldingsAppearBeforeNavRefreshAndSurviveFailure()=runTest {
+        val snapshot = api(FakeWire()).snapshot("fake".toCharArray())
+        val states = mutableListOf<JsonObject>()
+        var refreshes = 0
+        val repository = YjbReadRepository(null, MemoryStorage(), localSnapshot = {
+            refreshes++
+            throw IllegalStateException("offline")
+        }) { states += it }
+
+        repository.restore { snapshot }
+        assertEquals(0, refreshes)
+        val first = states.last()
+        assertEquals("READY", first.getValue("holdingsStatus").jsonPrimitive.content)
+        assertTrue(first.getValue("data").jsonObject.getValue("holdings").jsonArray.isNotEmpty())
+        repository.refresh()
+        assertEquals(1, refreshes)
+        assertEquals("OFFLINE_CACHE", states.last().getValue("holdingsStatus").jsonPrimitive.content)
+        assertEquals(first["data"], states.last()["data"])
+    }
+
     @Test fun loginAndSigningUseTheDocumentedProtocolWithoutSecretDiagnostics()=runTest {
         val wire=FakeWire();val api=api(wire);val device="fake-device".toCharArray()
         api.sendCode("13800000000",device)

@@ -2,8 +2,8 @@
   "status": "FRONTEND CONTRACT READY FOR REAL DATA",
   "version": "Local portfolio without account login",
   "canonicalEntry": "D:/projects/NDX-Invest/frontend-v2/index.html",
-  "sha256": "398b29d45cac2681c60c0acaaae987b61232e9e84bfee51ae6088ca48d964613",
-  "bytes": 496599,
+  "sha256": "b90723f49d8626f4d287745bc23da3d75266161a9af57234fdaca2d6d9855cca",
+  "bytes": 496786,
   "authority": "Frontend V2 uses native local holdings and independent market data in Production. Standalone mode retains Mock.",
   "validation": {
     "browserScenarios": 36,

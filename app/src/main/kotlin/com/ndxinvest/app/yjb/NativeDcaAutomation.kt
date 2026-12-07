@@ -31,7 +31,7 @@ internal object NativeDcaAutomation {
         checkWithinGate(context).passed
     }
     /** Manual refresh already owns the shared gate; suppress its intermediate notification. */
-    suspend fun checkWithinGate(context:Context,notify:Boolean=true):CheckResult=withContext(Dispatchers.IO) {
+    suspend fun checkWithinGate(context:Context,notify:Boolean=true,updateCatchup:Boolean=false):CheckResult=withContext(Dispatchers.IO) {
         if(BuildConfig.FLAVOR!="production")return@withContext CheckResult()
         try {
             if(!LegacyPortfolioMigration(context).complete())return@withContext CheckResult()
@@ -51,14 +51,14 @@ internal object NativeDcaAutomation {
             val plans=DcaRepository(planStore,buyStore,buys,rejectCollision={id->if(sellStore.read().any {it.id==id})throw DcaFailure(DcaProblem.STORAGE)})
             val undo=TransactionUndo(buyStore,sellStore,AndroidUndoStorage(context,local=true),gateway)
             val engine=DcaNavEngine(planStore,buyStore,plans,buys,gateway,pendingSell=undo::blocked)
-            val report=engine.materializeDue(accounts)
+            val report=engine.materializeDue(accounts,updateCatchup)
             val ordinary=if(report.problems.any {it in setOf(BuyProblem.RATE_LIMITED,BuyProblem.AUTH_EXPIRED,BuyProblem.STORAGE)})OrdinaryTradeAutomation.Report(0,emptySet()) else
                 OrdinaryTradeAutomation(buyStore,sellStore,buys,sells,engine::reservedBefore,undo::blocked).run(accounts)
             if(notify)changes.tryEmit(Unit)
             val failures=(report.problems+ordinary.problems)-filterOfNormalWaits
             val error=if(failures.isEmpty())"" else when {
                 BuyProblem.AUTH_EXPIRED in failures->"暂时无法读取交易数据"
-                BuyProblem.CATCHUP_REVIEW in failures->"定投积压期次需确认，请查看当前基金的计划管理。"
+                BuyProblem.CATCHUP_REVIEW in failures->"有待补记的定投期次，请刷新以自动补记。"
                 BuyProblem.RATE_LIMITED in failures->"净值请求频繁，已暂停请求，请稍后重试。"
                 BuyProblem.EXTERNAL_CHANGED in failures->"交易检查发现持仓变化，请核对"
                 BuyProblem.STORAGE in failures->"交易记录未能安全保存"
