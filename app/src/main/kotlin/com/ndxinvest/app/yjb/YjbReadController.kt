@@ -58,6 +58,7 @@ internal class YjbReadController(private val activity:ComponentActivity,private 
         }
         if(confirmed)tradeQueue.recoverConfirmed(accounts,quote)
     }
+    companion object { private val admission = com.ndxinvest.app.frontendv2.RefreshAdmission() }
     private var refreshBatchActive=false
     private var refreshCycle:JsonObject?=null
     private val repository=YjbReadRepository(null,storage,localSnapshot=buyGateway::snapshot,excludedImports={buyStorage.read().filter {!it.baseline.exists&&it.postMayHaveBeenSent}.map {it.input.fund.uiId}.toSet()}) { payload ->
@@ -160,14 +161,14 @@ internal class YjbReadController(private val activity:ComponentActivity,private 
             else->"持仓读取失败，已保留可用数据"
         }
     }
-    private suspend fun refreshAll() {
+    private suspend fun refreshAll(startup: Boolean = false) {
         refreshBatchActive=true
         refreshCycle=buildJsonObject {put("status","RUNNING");put("errorMessage","")}
         publish()
         try {
             val result=RefreshBatch.run(
                 read={repository.refresh();readError()},
-                check={NativeDcaAutomation.checkWithinGate(activity.applicationContext,notify=false,updateCatchup=true)},
+                check={if (startup) NativeDcaAutomation.CheckResult() else NativeDcaAutomation.checkWithinGate(activity.applicationContext,notify=false,updateCatchup=true)},
                 finalRead={changed->
                     buyRows=buyStorage.read();sellRows=sellStorage.read();planState=planStorage.read()
                     refreshLocalNavs();if(changed){repository.refresh();readError()}else ""
@@ -393,6 +394,8 @@ internal class YjbReadController(private val activity:ComponentActivity,private 
             }};return
         }
         if(action !in setOf("boot","refresh"))return
+        val manual = action == "refresh" && booted
+        if (manual && !admission.begin(false)) return
         scope.launch {commandGate.withLock {
             when(action) {
                 "boot"->if(!booted){
@@ -404,14 +407,12 @@ internal class YjbReadController(private val activity:ComponentActivity,private 
                     };booted=true;try{buyRows=buyRepository.restore();sellRows=sellRepository.restore()}catch(_:BuyFailure){render(buildJsonObject {put("localError","本地交易历史无法读取，已阻止新交易保存。")})};try{planState=plans.restore()}catch(_:Exception){render(buildJsonObject {put("localError","本地定投计划无法恢复，未创建任何交易。")})}
                     repository.restore(buyGateway::cachedSnapshot)
                     publish()
-                    repository.refresh()
-                    refreshLocalNavs()
-                    publish()
+                    admission.completeStartupRead { refreshAll(startup = true) }
                 }
-                "refresh"->if(booted)refreshAll() else post("boot")
+                "refresh"->if(manual)refreshAll() else post("boot")
             }
             if(action=="boot")try{recoverCreation()}catch(e:CancellationException){throw e}catch(_:Exception){render(buildJsonObject {put("localError","上一笔提交结果暂无法安全核对，请勿重复提交。")})}
-        };if(action=="boot")NativeDcaAutomation.run(activity.applicationContext)}
+        };if(action=="boot")NativeDcaAutomation.run(activity.applicationContext)}.invokeOnCompletion { if (manual) admission.finish() }
     }
     private suspend fun refreshLocalNavs() {
         val accounts=buyGateway.latestSnapshot?.get("groups")?.jsonArray?.map {it.jsonObject["accountId"]!!.jsonPrimitive.content}.orEmpty()
