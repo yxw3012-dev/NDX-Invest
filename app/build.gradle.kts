@@ -97,7 +97,7 @@ abstract class StageFrontendV2Task : DefaultTask() {
     @TaskAction fun stage() {
         val bytes = entry.get().asFile.readBytes()
         val actual = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-        check(actual == "398b29d45cac2681c60c0acaaae987b61232e9e84bfee51ae6088ca48d964613") {
+        check(actual == "b90723f49d8626f4d287745bc23da3d75266161a9af57234fdaca2d6d9855cca") {
             "Frontend V2 differs from the accepted frozen baseline. Re-accept UI changes before packaging."
         }
         val target = outputDirectory.dir("frontend-v2").get().asFile

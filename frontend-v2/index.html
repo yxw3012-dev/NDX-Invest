@@ -2012,6 +2012,7 @@ function v2ConfirmationDateText(t) {
   function openTrade(type = 'buy', trigger) {
     if (buyPage.classList.contains('is-open') || settingsPage.classList.contains('is-open')) return;
     returnFocus = trigger || frames['持仓'].contentDocument?.querySelector('.action-button.' + type);
+    tradeDate.value = todayISO(); syncBuyDateLabel();
     buyReturnNavVisible = navVisibility[currentPage] !== false;
     currentFlow = 'buy'; fundSelect = buyFundSelect; transactionType = type; syncTradeFunds(window.V2Store.getState());
     buyPage.classList.remove('is-feature','is-strategy','is-plans','is-success'); buyPage.classList.toggle('is-sell', type === 'sell');
@@ -2040,8 +2041,8 @@ function v2ConfirmationDateText(t) {
     recordsPage.classList.remove('is-open'); recordsPage.setAttribute('aria-hidden','true'); setCurrentPageBlocked(false);
     setNavVisible(navVisibility[currentPage]); recordReturnFocus?.focus({ preventScroll:true });
   }
-  // The prototype uses 2026; the ISO value and cutoff period are kept separately.
-  const tradeDate = document.createElement('input'); tradeDate.type = 'hidden'; tradeDate.id = 'buyDateISO'; tradeDate.value = '2026-10-02'; $('dateRow').append(tradeDate);
+  const todayISO = () => new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
+  const tradeDate = document.createElement('input'); tradeDate.type = 'hidden'; tradeDate.id = 'buyDateISO'; tradeDate.value = todayISO(); $('dateRow').append(tradeDate);
   const tradePeriod = document.createElement('input'); tradePeriod.type = 'hidden'; tradePeriod.id = 'buyTimePeriod'; tradePeriod.value = 'before'; $('dateRow').append(tradePeriod);
   const buyDateSheet = $('buyDateSheet');
   const dateWheels = [$('buyMonthWheel'), $('buyDayWheel'), $('buyPeriodWheel')];
@@ -2122,7 +2123,7 @@ function v2ConfirmationDateText(t) {
     });
   });
   function openBuyDateSheet() {
-    const [year,month,day] = tradeDate.value.split('-').map(Number); dateDraft = {year,month,day,period:tradePeriod.value};
+    const [year,month,day] = todayISO().split('-').map(Number); dateDraft = {year,month,day,period:tradePeriod.value};
     buyAmount.blur(); buyDateSheet.inert = false; buyDateSheet.classList.add('is-open'); buyDateSheet.setAttribute('aria-hidden','false'); $('dateRow').setAttribute('aria-expanded','true'); buyPageShell.inert = true;
     $('buyDateSheetTitle').textContent = transactionType === 'sell' ? '选择卖出时间' : '选择买入时间';
     fillDateWheel(dateWheels[0], Array.from({length:12}, (_,i) => `${String(i+1).padStart(2,'0')}月`), month - 1); fillDayWheel();
@@ -2446,7 +2447,7 @@ function v2ConfirmationDateText(t) {
  const escape=value=>String(value??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  const accountLabels={NOT_CONNECTED:'未连接',CONNECTING:'正在连接',LOGIN_FAILED:'登录失败',CONNECTED:'已连接',AUTH_EXPIRED:'登录已过期'};
  const localPortfolio=!!window.NDX_LOCAL_PORTFOLIO;
- const holdingLabels=localPortfolio?{NOT_CONNECTED:'正在打开持仓',INITIAL_LOADING:'正在加载持仓',READY:'可用',REFRESHING:'正在刷新持仓',EMPTY:'暂无基金',ERROR:'读取失败',OFFLINE_CACHE:'当前使用缓存'}:{NOT_CONNECTED:'连接养基宝后同步持仓',INITIAL_LOADING:'正在加载持仓',READY:'同步正常',REFRESHING:'正在刷新持仓',EMPTY:'养基宝暂无基金',ERROR:'持仓同步失败',OFFLINE_CACHE:'当前使用缓存',AUTH_EXPIRED:'养基宝登录已过期'};
+ const holdingLabels=localPortfolio?{NOT_CONNECTED:'本地持仓',INITIAL_LOADING:'正在加载持仓',READY:'可用',REFRESHING:'正在刷新持仓',EMPTY:'暂无基金',ERROR:'读取失败',OFFLINE_CACHE:'当前使用缓存'}:{NOT_CONNECTED:'连接养基宝后同步持仓',INITIAL_LOADING:'正在加载持仓',READY:'同步正常',REFRESHING:'正在刷新持仓',EMPTY:'养基宝暂无基金',ERROR:'持仓同步失败',OFFLINE_CACHE:'当前使用缓存',AUTH_EXPIRED:'养基宝登录已过期'};
  let route=null, stack=[], edit=false, settingsFund=null, fromRecords=false, fundFilter=null, dcaFund=null, dcaDraft=null, dcaError='', dcaFeedback='';
  const row=(label,value)=>`<div class="settings-row"><span class="settings-row-title">${escape(label)}</span><span class="settings-row-end">${escape(value)}</span></div>`;
  const card=content=>`<section class="settings-section"><div class="settings-card">${content}</div></section>`;
@@ -2600,7 +2601,7 @@ function v2ConfirmationDateText(t) {
    new MutationObserver(visibility).observe(doc.getElementById('mainNav'),{attributes:true,attributeFilter:['style']});
    doc.defaultView.V2HoldingRefreshVisibility=visibility;
   }
-  const h=store.getState().holdingsState, layer=doc.getElementById('gapHoldingStatus'),visible=!(h.refreshCycle==='FAILURE'&&store.getState().holdings.length>0)&&!['READY','REFRESHING','OFFLINE_CACHE'].includes(h.status);
+  const h=store.getState().holdingsState, layer=doc.getElementById('gapHoldingStatus'),visible=!(localPortfolio&&['NOT_CONNECTED','INITIAL_LOADING'].includes(h.status))&&!(h.refreshCycle==='FAILURE'&&store.getState().holdings.length>0)&&!['READY','REFRESHING','OFFLINE_CACHE'].includes(h.status);
   doc.defaultView.V2HoldingRefreshVisibility();
   doc.defaultView.V2HoldingRefresh.update(h.refreshCycle==='RUNNING'||['REFRESHING','INITIAL_LOADING'].includes(h.status),h.refreshCycle?h.refreshCycle==='SUCCESS':['READY','EMPTY'].includes(h.status),h.refreshError||h.errorMessage);
   doc.defaultView.V2HoldingRefresh.setEnabled(store.getState().yjbAccount.status==='CONNECTED');
