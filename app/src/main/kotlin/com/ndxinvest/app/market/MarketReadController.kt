@@ -9,12 +9,35 @@ import com.ndxinvest.providers.config.*
 import java.io.File
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import com.ndxinvest.app.frontendv2.RefreshAdmission
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 import okhttp3.OkHttpClient
 
 /** A closed public-data bridge; no URL, credential or transaction input accepted from the page. */
 internal class MarketReadController(activity:ComponentActivity,render:(JsonObject)->Unit) {
+    private val process = synchronized(MarketReadController::class.java) {
+        shared ?: MarketProcess(activity.applicationContext).also { shared = it }
+    }
+    private val subscription = CoroutineScope(Dispatchers.Main.immediate).launch {
+        process.payload.filterNotNull().collect { render(it) }
+    }
+
+    @JavascriptInterface fun post(command: String) {
+        if(command!="boot"&&command!="refresh")return
+        process.refresh(command == "boot")
+    }
+
+    fun close() { subscription.cancel() }
+
+    companion object { private var shared: MarketProcess? = null }
+}
+
+private class MarketProcess(context: Context) {
+    val payload = MutableStateFlow<JsonObject?>(null)
+    private val admission = RefreshAdmission()
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
     private val mapper=MarketUiMapper()
     private val wire=OkHttpProviderTransport(
@@ -25,27 +48,21 @@ internal class MarketReadController(activity:ComponentActivity,render:(JsonObjec
         listOf(TencentNdxQuoteBinding.provider(wire),SinaNdxQuoteBinding.provider(wire)),
         listOf(EastMoneyUsdCnyBinding.provider(wire),TencentUsdCnyBinding.provider(wire)),
         {date->NasdaqNdxHistoryBinding.provider(wire,MarketReadRepository.HISTORY_FROM,date)},
-        AndroidMarketCache(activity.applicationContext),
+        AndroidMarketCache(context),
         emit={s->
             val payload=mapper.map(s,Instant.now())
             if(!s.loading&&s.index!=null&&!s.index.cached&&s.history!=null&&!s.historyFailed) {
                 payload["nd100"]?.jsonObject?.get("drawdownRate")?.jsonPrimitive?.contentOrNull?.toBigDecimalOrNull()?.let {rate->
-                    com.ndxinvest.app.notifications.NdxReminders.observeMarket(activity.applicationContext,rate,s.index.value.quoteTime.atZone(java.time.ZoneId.of("America/New_York")).toLocalDate())
+                    com.ndxinvest.app.notifications.NdxReminders.observeMarket(context,rate,s.index.value.quoteTime.atZone(java.time.ZoneId.of("America/New_York")).toLocalDate())
                 }
             }
-            withContext(Dispatchers.Main.immediate){render(payload)}
+            this.payload.value = payload
         },
     )
-    private var booted=false
-    @JavascriptInterface fun post(command:String) {
-        if(command!="boot"&&command!="refresh")return
-        scope.launch {
-            if(command=="boot"&&booted)return@launch
-            booted=true
-            repository.refresh()
-        }
+    fun refresh(startup: Boolean) {
+        if (!admission.begin(startup)) return
+        scope.launch { repository.refresh() }.invokeOnCompletion { admission.finish() }
     }
-    fun close(){scope.cancel()}
 }
 
 /** Contains only public decimal market facts. Independent atomic file; existing Room untouched. */
