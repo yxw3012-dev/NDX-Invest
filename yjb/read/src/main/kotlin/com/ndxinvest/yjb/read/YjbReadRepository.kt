@@ -85,7 +85,18 @@ class YjbReadRepository(private val api:YjbReadApi?,private val storage:YjbReadS
                 imports=nextImports
                 val cached=localSnapshot!=null||storage.saveSnapshot(raw)
                 if(version!=epoch)return
-                current=mapped;publish("CONNECTED",if(mapped["holdings"]!!.jsonArray.isEmpty())"EMPTY" else "READY",if(cached)"" else "本次数据已获取，但缓存保存失败。")
+                current=mapped
+                val fallback=localSnapshot!=null && raw["navFallback"]?.jsonPrimitive?.booleanOrNull==true
+                val status=when {
+                    mapped["holdings"]!!.jsonArray.isEmpty() -> "EMPTY"
+                    fallback -> "OFFLINE_CACHE"
+                    else -> "READY"
+                }
+                publish("CONNECTED",status,when {
+                    fallback -> raw.text("navWarning").orEmpty()
+                    !cached -> "本次数据已获取，但缓存保存失败。"
+                    else -> ""
+                })
             } catch(e:YjbFailure) {
                 if(version!=epoch)return
                 if(e.kind==ReadError.AUTH_EXPIRED)publish("AUTH_EXPIRED","AUTH_EXPIRED","养基宝登录已过期")

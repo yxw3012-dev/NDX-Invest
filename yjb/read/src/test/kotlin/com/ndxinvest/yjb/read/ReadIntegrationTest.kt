@@ -59,6 +59,18 @@ class ReadIntegrationTest {
         assertEquals(first["data"], states.last()["data"])
     }
 
+    @Test fun localFallbackPreservesNavTimeAndCannotReportSuccess()=runTest {
+        val snapshot=api(FakeWire()).snapshot("fake".toCharArray())
+        val raw=JsonObject(snapshot+mapOf("navFallback" to JsonPrimitive(true),
+            "navReadAt" to JsonPrimitive("2026-09-30T00:00:00Z"), "navWarning" to JsonPrimitive("缓存净值")))
+        val states=mutableListOf<JsonObject>()
+        val repo=YjbReadRepository(null,MemoryStorage(),localSnapshot={raw}) {states+=it}
+        repo.refresh()
+        assertEquals("OFFLINE_CACHE",states.last().text("holdingsStatus"))
+        assertEquals("缓存净值",states.last().text("errorMessage"))
+        assertEquals(raw["navReadAt"],states.last().getValue("data").jsonObject["navReadAt"])
+    }
+
     @Test fun loginAndSigningUseTheDocumentedProtocolWithoutSecretDiagnostics()=runTest {
         val wire=FakeWire();val api=api(wire);val device="fake-device".toCharArray()
         api.sendCode("13800000000",device)

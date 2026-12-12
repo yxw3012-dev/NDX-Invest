@@ -1,0 +1,557 @@
+{
+  "sourceCommit": "1df694e2fa7829143c0a4de647ec0af2144c63df",
+  "inventory": [
+    {
+      "path": "core/database/build.gradle.kts",
+      "sha256": "ee9a4aee4fdb0b17f2de9ed898112a9efea687e88024198bf1a37e4bffabba3e"
+    },
+    {
+      "path": "core/database/schemas/com.ndxinvest.database.LedgerDatabase/1.json",
+      "sha256": "39fb9e65ace9a1f2d0bf9b9699a2eb51fb6d3915b3bc3510a2ad85476e56998a"
+    },
+    {
+      "path": "core/database/schemas/com.ndxinvest.database.LedgerDatabase/10.json",
+      "sha256": "ef28e71dfc37d7b832a3795fcfb4f7a4ab63823d89a3fe6b32da9134a17ed3a2"
+    },
+    {
+      "path": "core/database/schemas/com.ndxinvest.database.LedgerDatabase/11.json",
+      "sha256": "e3a7dfd51ad6af6cc7d01485f96815c0165232a9cc869ee06e81dc21152d46ea"
+    },
+    {
+      "path": "core/database/schemas/com.ndxinvest.database.LedgerDatabase/12.json",
+      "sha256": "fa74aae82136406ce589aa20d6a8813da046ea3d72a36cc1098789109d9623e0"
+    },
+    {
+      "path": "core/database/schemas/com.ndxinvest.database.LedgerDatabase/13.json",
+      "sha256": "b3f893a52252d78b91dffd1fb97d5f84eae16da325d5e9737fb1ac49caf649e2"
+    },
+    {
+      "path": "core/database/schemas/com.ndxinvest.database.LedgerDatabase/2.json",
+      "sha256": "5127c1e5dc913660fa925ba60316e3e22478f584f223389d5ce908ad08d7b747"
+    },
+    {
+      "path": "core/database/schemas/com.ndxinvest.database.LedgerDatabase/3.json",
+      "sha256": "ecd603bb0111d413be2ead1d08d0d23c90f91237fc5291436827adc12378f784"
+    },
+    {
+      "path": "core/database/schemas/com.ndxinvest.database.LedgerDatabase/4.json",
+      "sha256": "0750b3afac5a914efc7d922a4eb802f65dd7fca75efdcc89ef022c244b67f406"
+    },
+    {
+      "path": "core/database/schemas/com.ndxinvest.database.LedgerDatabase/5.json",
+      "sha256": "c609aac6dee31b9d0da5f1dc89df05dea315128977b9cdab56de18b106749501"
+    },
+    {
+      "path": "core/database/schemas/com.ndxinvest.database.LedgerDatabase/6.json",
+      "sha256": "e5a4f60b10756bc8b27c4cf142f0dd54df9712d98d21ab78fdd97a84c9fb1573"
+    },
+    {
+      "path": "core/database/schemas/com.ndxinvest.database.LedgerDatabase/7.json",
+      "sha256": "bc15df57bf9bf77d0f24727e54eefc4f1f5ce2548f002227982336b324f57f25"
+    },
+    {
+      "path": "core/database/schemas/com.ndxinvest.database.LedgerDatabase/8.json",
+      "sha256": "4e079fdc95817cd864b4d18483294da99fbce7e0d6c96e0cb57e03533beb2953"
+    },
+    {
+      "path": "core/database/schemas/com.ndxinvest.database.LedgerDatabase/9.json",
+      "sha256": "25da8863cf33dc2a9636d00e5b6d714306cffc7f1f3e8618977e9ebcad277a79"
+    },
+    {
+      "path": "core/database/src/main/kotlin/com/ndxinvest/database/AutomationDao.kt",
+      "sha256": "ff09a868ca83aa57906380c15d2942edd6616e4833105e31a81be1a33dd14b87"
+    },
+    {
+      "path": "core/database/src/main/kotlin/com/ndxinvest/database/AutomationEntities.kt",
+      "sha256": "42a751dc2d16d80107715602e11a07726c86cb9aff0c78510530414b8c915a48"
+    },
+    {
+      "path": "core/database/src/main/kotlin/com/ndxinvest/database/FundCalendarDao.kt",
+      "sha256": "fd5721378e8eb85238511bb4ac6e969493cddc6d784f143fa858a23a581e8f16"
+    },
+    {
+      "path": "core/database/src/main/kotlin/com/ndxinvest/database/FundCalendarEntities.kt",
+      "sha256": "6079e69fc4eebf1efb3e264b8d837908aaba271705f30f42d784634e752182f4"
+    },
+    {
+      "path": "core/database/src/main/kotlin/com/ndxinvest/database/LedgerDao.kt",
+      "sha256": "8df4e41fd42b9025a9b0d6027f82e023321f196235ed8da651ca44ab16987115"
+    },
+    {
+      "path": "core/database/src/main/kotlin/com/ndxinvest/database/LedgerDatabase.kt",
+      "sha256": "4470121d0a27f702d0fcbf6dc6db78c2e765a1ee2e02ab5a2a9cd131496bc139"
+    },
+    {
+      "path": "core/database/src/main/kotlin/com/ndxinvest/database/LedgerDatabaseFactory.kt",
+      "sha256": "b490dd3522388928ed388003de9cd2608f0dae6865dda67bddbb8ec8b172c9e0"
+    },
+    {
+      "path": "core/database/src/main/kotlin/com/ndxinvest/database/LedgerEntities.kt",
+      "sha256": "3ee4277e60928ebf1779e959dd7b83c1c81476ef09d3c9ba0f01587f59c6cdbf"
+    },
+    {
+      "path": "core/database/src/main/kotlin/com/ndxinvest/database/LedgerEventStorageCodec.kt",
+      "sha256": "c8c25bdfdd85c00da20568dae1d4d85d46a63f4b73bf7eb25a8bcb554a64b154"
+    },
+    {
+      "path": "core/database/src/main/kotlin/com/ndxinvest/database/LedgerFactMappers.kt",
+      "sha256": "8bd0af311ac5200dd6a8741a4fc6a4ba488a4a7a3201d280d4dd8b0314554e9c"
+    },
+    {
+      "path": "core/database/src/main/kotlin/com/ndxinvest/database/LedgerHistoryRows.kt",
+      "sha256": "0624e59d9dd758bc554fcff950454f2df3b54da4d63700e26dd941954356ba1f"
+    },
+    {
+      "path": "core/database/src/main/kotlin/com/ndxinvest/database/LedgerMigrations.kt",
+      "sha256": "07a45cc083c37860c192c5297a0853a7f1fd436c39055f49d61382fb1a96aadb"
+    },
+    {
+      "path": "core/database/src/main/kotlin/com/ndxinvest/database/ProviderDao.kt",
+      "sha256": "14312af0da9b1349a8700cdd66c4db735d258bfdc5fb76ade53b4f5cfdcaf2c5"
+    },
+    {
+      "path": "core/database/src/main/kotlin/com/ndxinvest/database/ProviderEntities.kt",
+      "sha256": "0cb620cbcc47f5b8fc0a333c065e86b6979c474041717a9817d8a10934a61b48"
+    },
+    {
+      "path": "core/database/src/main/kotlin/com/ndxinvest/database/TrackingBaselineEntity.kt",
+      "sha256": "6f744904b72925233f72e4078f4d95d2ce4082759a58a2dd97a5b44c8beed65b"
+    },
+    {
+      "path": "core/database/src/test/kotlin/com/ndxinvest/database/LedgerRoomDatabaseTest.kt",
+      "sha256": "b5210fcd87ea91d7ae8740fad8c6b38ea886e9bc8c4b76278a106265bc1ae287"
+    },
+    {
+      "path": "core/database/src/test/kotlin/com/ndxinvest/database/LedgerRoomMigrationTest.kt",
+      "sha256": "8cd3b8ed4b9b43cc3081b4b5fae574986e2367a5e7953340af82aaf41002c53e"
+    },
+    {
+      "path": "core/network/build.gradle.kts",
+      "sha256": "fc9d24f4561a2327a119a1d915ee160a8ff7d3b669702d76fa7e9c9ac65d858f"
+    },
+    {
+      "path": "core/network/src/main/kotlin/com/ndxinvest/network/EncryptedCredentialVault.kt",
+      "sha256": "f64202f4fae3c8231a510f0b76ce0664b8990ac3186b30534a4a4ca816fcf540"
+    },
+    {
+      "path": "core/network/src/main/kotlin/com/ndxinvest/network/OkHttpProviderTransport.kt",
+      "sha256": "2784b8dcaac289abca3bd932972411bafdc2753f4e98e7e8077be4591571c8d9"
+    },
+    {
+      "path": "core/network/src/test/kotlin/com/ndxinvest/network/AesGcmCredentialVaultTest.kt",
+      "sha256": "6268042edadb873b6eee8618fd4e029c2b297e8a0c85f49200faa856cd9236a3"
+    },
+    {
+      "path": "core/network/src/test/kotlin/com/ndxinvest/network/NetworkContractsTest.kt",
+      "sha256": "b75bc1b147cac7a5e9655e0088928d47468c9f6eff0a4b53e168c7896c62e039"
+    },
+    {
+      "path": "core/network/src/test/kotlin/com/ndxinvest/network/OkHttpProviderTransportTest.kt",
+      "sha256": "63bac430663da8190d66c0c1f090cd59cf45f6631574bfb7136ae53b14b7a59b"
+    },
+    {
+      "path": "core/network/src/test/kotlin/com/ndxinvest/network/ScopedCredentialAccessTest.kt",
+      "sha256": "f2708d82253b89659fe58bd84ff348c0607c4de4a816bca8b29d463565568b8b"
+    },
+    {
+      "path": "core/security/build.gradle.kts",
+      "sha256": "eac316223d33c008b152921ea1be494664cad518d881b417d997fd9076d9075e"
+    },
+    {
+      "path": "core/security/src/androidTest/kotlin/com/ndxinvest/security/AndroidCredentialVaultInstrumentedTest.kt",
+      "sha256": "6b6ad03a7e163b38484686b966d959d22d77d10dee9990da0d7a1ec5b8d9bd97"
+    },
+    {
+      "path": "core/security/src/main/AndroidManifest.xml",
+      "sha256": "daa0fb1f32ba7ea85a07ef6302ab3d58c3407d7fd2aa03ec132cb9e38e8d9849"
+    },
+    {
+      "path": "core/security/src/main/kotlin/com/ndxinvest/security/AndroidCredentialVaultFactory.kt",
+      "sha256": "ef2136d89cee62f1c9e0b325af703920f935bf85783f9c5b553ec8b427fbc8e0"
+    },
+    {
+      "path": "core/security/src/main/kotlin/com/ndxinvest/security/AndroidKeystoreCredentialKeyProvider.kt",
+      "sha256": "0c6816d36b4094aa533fa87e3ec1ed4c9241138e0c42a2a942844b2432602072"
+    },
+    {
+      "path": "core/security/src/main/kotlin/com/ndxinvest/security/CredentialRecordCodec.kt",
+      "sha256": "bcb7ed681795675d16abd06e05d4ac3390856a7941a461c9866a8771a3c73858"
+    },
+    {
+      "path": "core/security/src/main/kotlin/com/ndxinvest/security/NoBackupEncryptedCredentialRecordStore.kt",
+      "sha256": "1b38ba57cb3357673c4aa039142f88a2f2a194bcb04ee2bb7de680df9140fe95"
+    },
+    {
+      "path": "core/security/src/test/kotlin/com/ndxinvest/security/CredentialRecordCodecTest.kt",
+      "sha256": "cc63a952c878f8a46b9cf42733f9e5f573d324f4b45a86b5b99363855509f35a"
+    },
+    {
+      "path": "ledger/domain/build.gradle.kts",
+      "sha256": "a3c71f374eb052ef65a8062f33fef4bd85eb81f141f547115c39166a5d9c5486"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/ConsumedPurchaseCostCorrected.kt",
+      "sha256": "383df338ff3501cd1bf314d7236df7add4dbde34e9fabfae2649ba7969d4f23b"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/ConsumedPurchaseSharesCorrected.kt",
+      "sha256": "5132c2c51314ec4523471204cd7b1d1c70f2ba41cf6f188caa07d87e3626ba9d"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/DividendProcessor.kt",
+      "sha256": "d48f6d7ffb359077bc906df9c0bef9c7f0e21cd7536177d4aed3ee314a9832e4"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/LedgerAnnualizedReturnAssembler.kt",
+      "sha256": "66e564496c0ef0496fb41e1fbf7e17aab4b0230bd3486547681b6339316e64a8"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/LedgerCashFlowAssembler.kt",
+      "sha256": "f7be1303cab24b183191a42df896905512840aa598522c0f424bbebc37010b32"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/LedgerHistoryInspector.kt",
+      "sha256": "5d97de1794fabb577856d510c8df284ffe734a9b53a0814a8b20cc7e63d9efec"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/LedgerRealizedReturnAssembler.kt",
+      "sha256": "8ab95082e720de1673ff1aa7361897dc68bb80087b784b16eb0a048f84a02e42"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/LedgerRebuilder.kt",
+      "sha256": "275282d4ae4ff27de1c136e04fc94ca4aaf4f6fe155a0ac167fb65f017effc44"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/LedgerTrackingReturnAssembler.kt",
+      "sha256": "b038af29d388971ffce73417d3f97050c6f70c47029e698d37cee64f55b82602"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/LegacyLotCalculator.kt",
+      "sha256": "431f0acc7b1ecd670f11658968f25332588ea09ad60353160a835ea19dfb9f63"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/PositionProjector.kt",
+      "sha256": "20c05394819f49da94dea6442b3c6786e10e5a15669860fdf3db646ecbd3a592"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/PurchaseCalculator.kt",
+      "sha256": "96004dcd031d8fb3a8d49cd299aa0a6ba41405250beef482403d10aa1b48c288"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/PurchaseConfirmationService.kt",
+      "sha256": "4b007f37ed8c88eb6bd0b1f49c8793f9a9bbcb33dc8ef9fceee683c6059e5332"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/RedemptionCalculator.kt",
+      "sha256": "af6e0b7e0f98c5fa528eccaa0a55cf60384bf4711e4aab39898382799538cf60"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/ReviewedAmountRedemption.kt",
+      "sha256": "836355e59f33ed172aae67fa3079fe6c9729b6b470f0f6295c7d923c5f8a2e5b"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/ReviewedDividend.kt",
+      "sha256": "01877b332a1e7e7a89621b1d8da24ebbc8abff4aed0b18c32fa3255aed14904b"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/ReviewedLegacy.kt",
+      "sha256": "72c48cee027820cda80d083060400f0a0726ea88649c37d7c2edbb69b8251c07"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/TrackingBaseline.kt",
+      "sha256": "aedb0f6f4241c9200b2654b427da9da760f657131426d807dd25d19cf8300c66"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/calculation/XirrCalculator.kt",
+      "sha256": "9f7ee6b614d6ade4eb1a9bae2fbd09ae76bbd54e946862fa89957d84754d012f"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/model/CashFlows.kt",
+      "sha256": "92f27ad7a64bfebf001fa12e4c7114c121404fdfa35e7ae4eb31908f50e46501"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/model/Corrections.kt",
+      "sha256": "77971202b4170b0741b1ff01f6530781fd8524895eb012b8a9b2d5ac8ea53354"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/model/DecimalStorageCodec.kt",
+      "sha256": "854a0061c0d1565450a8daedaf64b4b0bee5e560312bae749949583b8fe86c05"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/model/Fees.kt",
+      "sha256": "936e4edd864adbaa24cb454e5ddd972539ae71d304e9b3e7f1f70ffa26463c98"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/model/FundPrecision.kt",
+      "sha256": "c734423b348940a8a55d0b692e228f511fdbff0010349306b885eae341610596"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/model/FundRules.kt",
+      "sha256": "93ad38e4b1b3c4cfcd289d6bb2f099c14b47e43460e9efca050b4428057aab1f"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/model/Funds.kt",
+      "sha256": "87a2405e44a37778cf39358fd682397e70a16ff2af1b77ef9f848dec996ec873"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/model/Identifiers.kt",
+      "sha256": "e9b57ac2b95491708c3b24921696deee6ef97996d2b423c09940c2f4339ac5eb"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/model/Lots.kt",
+      "sha256": "a8debd8068e1364e8f07e20d71d47c0f51e0e7c96c0b7f55dfb8ebdcc057f35c"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/model/MarketFacts.kt",
+      "sha256": "ee2e428bd938d42b020c075d373907b187f860f6f00b4408bbb720908a7f5370"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/model/Transactions.kt",
+      "sha256": "49271c39e4d8d148474372864046425a9c12ec943d9f28a654ec09b458db5fa5"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/repository/FundNavStore.kt",
+      "sha256": "a71fefe92bca39ec3c34af9bbd9e7dc20e9d2f332eafc4d29612d08ef25a560a"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/repository/FundRuleVersionStore.kt",
+      "sha256": "567a6ead0c1f6f02812e6e8e9d230561dccf3ddc8bd8e6f769bb1608e5c15596"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/repository/LedgerRepository.kt",
+      "sha256": "4a52aaa485718d758e4cf6f9d74c7445bb4a2aa7f6fd2e84c3a1af418b105def"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/rules/ConsumedPurchaseCostCorrection.kt",
+      "sha256": "005c94d3c0b285f6606e6bc795a17983256423fde560523f5f551db0a9405159"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/rules/ConsumedPurchaseCostImpactPreview.kt",
+      "sha256": "f1fe20e37864b6e6cde135d8e03dce92fc47719a513c38f03c66f49b8e2aa0b1"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/rules/ConsumedPurchaseShareCorrection.kt",
+      "sha256": "e73f75ed5bcbf2b9153090abeede889ce51ff5ca78e3b8c331c5522163f8b543"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/rules/ConsumedPurchaseShareImpactPreview.kt",
+      "sha256": "2f71ee2d89dbd6f9d042906062a4830c9473f4846d2b6bf511eb334913ae6f7a"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/rules/FinalRedemptionReceiptCorrection.kt",
+      "sha256": "b6b3dced88b2e3fd566212ad47531873a3e76b8e2928b44a9ac97893200795b6"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/rules/PurchasePlatformAmountConfirmation.kt",
+      "sha256": "72be8149361a50cb9a16cb19d8b02f0579e40dd963fef24a29e73faeaf37fb76"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/rules/PurchasePlatformNavConfirmation.kt",
+      "sha256": "76154d8ef5162b645f33699031c3fd2cf41cf81d82eeb67aca4ca942b10b7bd8"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/rules/PurchasePlatformShareConfirmation.kt",
+      "sha256": "f87afe5371bf72c83821d714783bb44acbc4012561cab37b7836e09638072032"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/rules/RuleVersionResolver.kt",
+      "sha256": "a7ab62a97eb3049d641b51b962f349be37b6c2bdca11811529bb4e3e96e9763b"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/rules/TransactionCorrectionService.kt",
+      "sha256": "0c749f5d7c12186f9ef607060c99e5651a432554ba98b07d178080a96210f9c0"
+    },
+    {
+      "path": "ledger/domain/src/main/kotlin/com/ndxinvest/ledger/rules/TransactionDateResolver.kt",
+      "sha256": "d0e9e57cefdebee401758e19ef0f2afcb41465a7437edf39af6bc79d0f508f2f"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/calculation/DividendProcessorTest.kt",
+      "sha256": "eda838e9e1f97267b3b645b9b214ee0e030d8c639dd491313d0c70720776a126"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/calculation/LedgerAnnualizedReturnAssemblerTest.kt",
+      "sha256": "16e78b9a9f1eecbe7f6e83d6abe446b4f5bc28ede5f973b44045b4a8bc961edc"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/calculation/LedgerCashFlowAssemblerTest.kt",
+      "sha256": "60f70d5f0eb3d1f8720b4cda4af6180e7ce5dfec62c437b6e66e3c0099dd757c"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/calculation/LedgerHistoryInspectorTest.kt",
+      "sha256": "b89b62fd835a666cf2af085071901d4156fea575e7af8779372f3a04b1d89ff4"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/calculation/LedgerRealizedReturnAssemblerTest.kt",
+      "sha256": "f7884b168e34f6e51baa7db6b7bf3ff9050b500a7069eb7471fc1fe2e5a9407e"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/calculation/LedgerRebuilderTest.kt",
+      "sha256": "6cfc48979ac9d2dd01d0c8dbfaf787cd7729b5c1bb89a20aae308465fac178c6"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/calculation/LedgerTrackingReturnAssemblerTest.kt",
+      "sha256": "af2ef7f325afaff182b0363295badac5df6533de810957726d248f6330ed54c1"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/calculation/LegacyLotCalculatorTest.kt",
+      "sha256": "831b4be2429d5b95e347ca2e7ef38df1f4450d4b409c9354adde67017b4192b0"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/calculation/PositionAndPerformanceCalculatorTest.kt",
+      "sha256": "7ad25046471a578af7853cd680e649f719e42e378ceb531baf150e132be83b10"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/calculation/PurchaseCalculatorTest.kt",
+      "sha256": "1223444983a9efa7e976408646a99ab8aa51ac57310974239c2fa72a589a2da5"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/calculation/PurchaseConfirmationServiceTest.kt",
+      "sha256": "903495ad077631b7f960a1fe405376baac36463cfc922d98c7d14ad864e3bb68"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/calculation/RedemptionCalculatorTest.kt",
+      "sha256": "3625f3e6c696e53f80e12c9f02acb0fdbccd0737fb6b258bb2c53a3c5c6d954b"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/calculation/ReviewedAmountRedemptionTest.kt",
+      "sha256": "007ca1a18bc5f5dc5a660d8c87026495253271d00a714f9315aa48ebb2772242"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/calculation/ReviewedDividendTest.kt",
+      "sha256": "21e961b5f199d54876a93405646b4ee709b89a6c62e9f1d67046148968ebcb70"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/calculation/ReviewedLegacyTest.kt",
+      "sha256": "a1a5bd2d51bea484284aa33f39b881156cd7b25e4a1ecea7152472ffa2f4282b"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/calculation/TrackingBaselineTest.kt",
+      "sha256": "15d5e5fcde3ce577d51cf4748469414c256f44759c288af5a702f83df227fa92"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/calculation/XirrCalculatorTest.kt",
+      "sha256": "89db6d35ce2bb60cc13f4fca6e418a33ee9138b759084776e61cdac80501c971"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/model/CoreEntitiesTest.kt",
+      "sha256": "559988e4191dce1cf62aa5c37b4a4164445484d0bdfd1a16d60645e7a578adcc"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/model/DecimalStorageCodecTest.kt",
+      "sha256": "b2cfb5750b35fc3a59fce8c7287118a9d2b09d978427b4e6de1fb777d6b3ca9c"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/rules/ConsumedPurchaseCostImpactPreviewTest.kt",
+      "sha256": "41b4d065478e6b2abcb6f47f89661c04f63a5f2ae1efb6095987672c1696c9bc"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/rules/ConsumedPurchaseShareImpactPreviewTest.kt",
+      "sha256": "ec9f7a3edb92fc9019cc4cee47112d9fa3e8384f58fa2936b9a7372d42957140"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/rules/FinalRedemptionReceiptCorrectionTest.kt",
+      "sha256": "8155769e4d3f9968ab6698b6a3fde3336958fdff3c77623634de2d5369cc98e7"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/rules/PurchasePlatformAmountConfirmationTest.kt",
+      "sha256": "5644dac768adbce7350f4656d5462be79f30f3d41281f37a41ba929aedd55a5c"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/rules/PurchasePlatformNavConfirmationTest.kt",
+      "sha256": "607125b2db71c1d2078babc45ffa5ac64ec63bc3225238ac1b1c60519ae0a5d6"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/rules/PurchasePlatformShareConfirmationTest.kt",
+      "sha256": "1d768df5a0189463320a6a32bed85569947984e7d5c2610d9471576147c72886"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/rules/RuleVersionResolverTest.kt",
+      "sha256": "d16d82d49d467a1f6a07eb626fd6764537ce33a8fc28414ff1378256688e0ec5"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/rules/TransactionCorrectionServiceTest.kt",
+      "sha256": "4effcec46fc6ad8f0d9559c0624d8c97a811be24b5c3dcc72e30985124b3e4d8"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/rules/TransactionDateResolverTest.kt",
+      "sha256": "aee1c3d080e184563224507d8d2b671ae8eb7ffc670818aaaffd49b11164d86e"
+    },
+    {
+      "path": "ledger/domain/src/test/kotlin/com/ndxinvest/ledger/rules/TransactionStateMachineTest.kt",
+      "sha256": "61fc941c23b5b4fe717e9645a095f4252840ddbf00498ecb30b3810bf92f5292"
+    },
+    {
+      "path": "ledger/persistence/build.gradle.kts",
+      "sha256": "cce113fbcd5f3b908799fbaa5d0e77c2f5cdb482aeb1e64a32131519020fd8df"
+    },
+    {
+      "path": "ledger/persistence/src/main/kotlin/com/ndxinvest/ledger/persistence/LedgerSqliteContract.kt",
+      "sha256": "9a3efd60b2f28858b0f672ff7f62d5953707519af9a5dcbfac05b4c07c20aa62"
+    },
+    {
+      "path": "ledger/persistence/src/main/kotlin/com/ndxinvest/ledger/persistence/RoomEntityMappers.kt",
+      "sha256": "ea82fb7977733665cd263e008b893f76a86392d13e79ee3f10a8ae575b914d1c"
+    },
+    {
+      "path": "ledger/persistence/src/main/kotlin/com/ndxinvest/ledger/persistence/RoomLedgerRepository.kt",
+      "sha256": "a4596d20339367848f8e4895d6e6fef418863adcaf3b5dda4ab179e3c84e37e6"
+    },
+    {
+      "path": "ledger/persistence/src/main/kotlin/com/ndxinvest/ledger/persistence/TrackingBaselineCodec.kt",
+      "sha256": "1218510b73ac458ad504e372bffc9dbbf447196fae4e96f456f7f7097a49758f"
+    },
+    {
+      "path": "ledger/persistence/src/test/kotlin/com/ndxinvest/ledger/persistence/LedgerEntryCodecTest.kt",
+      "sha256": "c6ae6ed7b748dcb2b0e80e2f961360321d6a45ff3bee468b7f60330db04d1fc5"
+    },
+    {
+      "path": "ledger/persistence/src/test/kotlin/com/ndxinvest/ledger/persistence/LedgerSqliteContractTest.kt",
+      "sha256": "1fdf30619956e64a791a24eb631268ccc3bba499db27ac453d80257b9a8005bd"
+    },
+    {
+      "path": "ledger/persistence/src/test/kotlin/com/ndxinvest/ledger/persistence/RoomLedgerRepositoryTest.kt",
+      "sha256": "b9d27815fdc346ba30ffd9809a4b4fe7a960f21e12ca66789822588449104c84"
+    },
+    {
+      "path": "ledger/persistence/src/test/kotlin/com/ndxinvest/ledger/persistence/TrackingBaselineCodecTest.kt",
+      "sha256": "8e6bc27944a59e3a63f57ba4764fb996d6132ba9c56c7374356ba17fe3db3191"
+    },
+    {
+      "path": "market/domain/build.gradle.kts",
+      "sha256": "a4c9fe96556d96b4be504129b9e1e235a89d69bef6bca53710ae20703832665a"
+    },
+    {
+      "path": "market/domain/src/main/kotlin/com/ndxinvest/market/calculation/DecimalMath.kt",
+      "sha256": "6f23c1b2a9642910f99edbe6c8e1899e0f61573b4d5ca0e7b95881aeee4f88b1"
+    },
+    {
+      "path": "market/domain/src/main/kotlin/com/ndxinvest/market/calculation/DrawdownBandTransitionEvaluator.kt",
+      "sha256": "9b5c4abf80f4615ea7000bbe42dd368aef9bffefb87e76c19503a19d120d5021"
+    },
+    {
+      "path": "market/domain/src/main/kotlin/com/ndxinvest/market/calculation/MarketCalculators.kt",
+      "sha256": "b25451b2fad588bca22dc20f03bd2d86268caaa1e300377d87b10a3444d703fb"
+    },
+    {
+      "path": "market/domain/src/main/kotlin/com/ndxinvest/market/model/DrawdownBands.kt",
+      "sha256": "cdd33b9a1da71a686234c2fcd4ac6e54b22018df628765d359d9f7a15ec2644a"
+    },
+    {
+      "path": "market/domain/src/main/kotlin/com/ndxinvest/market/model/MarketFacts.kt",
+      "sha256": "9581df1acaee05cdd6d7d73b9661423ee83e99c91244b476c0afd5fc47fcefc6"
+    },
+    {
+      "path": "market/domain/src/test/kotlin/com/ndxinvest/market/calculation/DrawdownBandTransitionEvaluatorTest.kt",
+      "sha256": "1e51fbe1861851021eda2d021bf484df89820f746f00db21d8bf3b06149c981c"
+    },
+    {
+      "path": "market/domain/src/test/kotlin/com/ndxinvest/market/calculation/MarketCalculatorsTest.kt",
+      "sha256": "bd7d7c2ca0399b890eeb896879ea2ac5fc31a98b55d539bc9e02f1474d865adb"
+    },
+    {
+      "path": "market/domain/src/test/kotlin/com/ndxinvest/market/model/MarketFactsTest.kt",
+      "sha256": "f20ad82ebef39a2b1e551abfe875097b9df52a963766eaad3bf1a573050c3c1d"
+    }
+  ]
+}

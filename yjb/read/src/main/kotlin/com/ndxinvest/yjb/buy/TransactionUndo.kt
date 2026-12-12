@@ -50,7 +50,7 @@ class TransactionUndo(private val buys:BuyStorage,private val sells:SellStorage,
         if(t.status!=BuyStatus.SYNCED)throw UndoFailure("原交易同步结果尚未确定，请先核对原交易")
         val pending=retained(t)
         val before=t.target?:throw UndoFailure("原写入目标缺失，不能回退")
-        if(!gateway.matches(gateway.current(t.fund),before))throw UndoFailure("养基宝当前持仓与交易完成时不同，停止回退")
+        if(!gateway.matches(gateway.current(t.fund),before))throw UndoFailure("当前持仓与交易完成时不同，停止回退")
         if(!gateway.writeAvailable())throw UndoFailure("写入协议当前不可用")
         val restore=gateway.normalizeTarget(BuyBaseline(t.baseline.shares,t.baseline.unitCost))
         return UndoQuote(id,t.fund,before,restore,pending)
@@ -65,7 +65,7 @@ class TransactionUndo(private val buys:BuyStorage,private val sells:SellStorage,
         if(BuyCodec.decode(record["pendingBuys"]?.jsonArray?:JsonArray(emptyList()))!=q.pendingBuys)throw UndoFailure("待保留买入已变化，未发送回退请求")
         save(record)
         try {
-            if(!gateway.matches(gateway.current(q.fund),q.before!!))throw UndoFailure("发送前持仓已变化，未写入")
+            if(!gateway.matches(gateway.current(q.fund),q.before))throw UndoFailure("发送前持仓已变化，未写入")
             gateway.postFinalGuarded(q.fund,q.restore){
                 record=JsonObject(record+mapOf("phase" to JsonPrimitive("SENDING"),"sentAt" to JsonPrimitive(now().toString())))
                 save(record)
@@ -74,13 +74,36 @@ class TransactionUndo(private val buys:BuyStorage,private val sells:SellStorage,
         catch(e:Exception){if(phase(record)!="SENDING")throw e}
         return reconcile(accounts,q.id)
     }
+    /** Resume confirmed local undos after process death, without issuing a position write. */
+    suspend fun resumeLocal(accounts:Set<String>) {
+        if(!gateway.atomicLocalWrites)return
+        for(entry in journal.read()) {
+            val record=entry.jsonObject
+            if(record["account"]?.jsonPrimitive?.content !in accounts)continue
+            if(phase(record) in setOf("PREPARED","SENDING","VERIFIED"))
+                reconcile(accounts,record.getValue("id").jsonPrimitive.content)
+        }
+    }
     suspend fun reconcile(accounts:Set<String>,id:String):Boolean {
         val t=row(id,accounts);val record=saved(id)?:return false
+        if(record["fund"]?.jsonPrimitive?.content!=t.fund.uiId ||
+            record["account"]?.jsonPrimitive?.content!=t.fund.accountId)throw UndoFailure("撤销记录与原交易不匹配")
         if(phase(record)=="DONE"){cancel(id);return true}
         if(phase(record)=="VERIFIED"){finish(record);return true}
-        if(phase(record)!="SENDING")return false
+        if(phase(record)!="SENDING" && !(gateway.atomicLocalWrites && phase(record)=="PREPARED"))return false
         val target=holding(record["restore"]!!.jsonObject)
-        if(readback.verify(t.fund,target,gateway).status!=BuyStatus.SYNCED)return false
+        if(gateway.atomicLocalWrites) {
+            // The gate excludes concurrent writers. AtomicFile can only have committed the
+            // frozen target or kept the original position. Never replay an undo on our own.
+            val before=holding(record["before"]!!.jsonObject)
+            val actual=gateway.current(t.fund)
+            if(!gateway.matches(actual,target)) {
+                if(t.status==BuyStatus.SYNCED && t.target?.equivalent(before)==true && actual.equivalent(before)) {
+                    journal.write(JsonArray(journal.read().filterNot {it.jsonObject["id"]==record["id"]}))
+                } else throw UndoFailure("本地持仓与撤销前后均不一致，请先核对持仓。")
+                return false
+            }
+        } else if(readback.verify(t.fund,target,gateway).status!=BuyStatus.SYNCED)return false
         val verified=JsonObject(record+mapOf("phase" to JsonPrimitive("VERIFIED"),"verifiedAt" to JsonPrimitive(now().toString())))
         save(verified);finish(verified);return true
     }

@@ -5,13 +5,14 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.*
 import kotlin.test.*
 class TransactionUndoTest {
- private class F {
+ private class F(val local:Boolean=false) {
   val fund=BuyFund("1","17","040046","synthetic")
   var time=Instant.parse("2026-10-09T01:00:00Z");var current=BuyBaseline(BigDecimal("100"),BigDecimal("2"));var posts=0;var apply=true;var error=false
   val bs=object:BuyStorage {var rows=emptyList<BuyTransaction>();override suspend fun read()=BuyCodec.decode(BuyCodec.encode(rows));override suspend fun write(rows:List<BuyTransaction>){this.rows=rows}}
   val ss=object:SellStorage {var rows=emptyList<SellTransaction>();override suspend fun read()=SellCodec.decode(SellCodec.encode(rows));override suspend fun write(rows:List<SellTransaction>){this.rows=rows}}
   val us=object:UndoStorage {var rows=JsonArray(emptyList());override suspend fun read()=rows;override suspend fun write(rows:JsonArray){this.rows=Json.parseToJsonElement(rows.toString()).jsonArray}}
   val gateway=object:BuyGateway {
+   override val atomicLocalWrites=local
    override suspend fun current(f:BuyFund)=current
    override suspend fun officialNav(f:BuyFund,d:LocalDate)=BigDecimal("2")
    override fun writeAvailable()=true
@@ -23,6 +24,45 @@ class TransactionUndoTest {
   fun sells()=SingleSellRepository(ss,gateway,now={time},readback=PositionReadback {})
   fun undo()=TransactionUndo(bs,ss,us,gateway,now={time},readback=PositionReadback {})
   suspend fun buy(sync:Boolean=true):BuyTransaction {val t=buys().create(BuyInput(fund,BigDecimal("10"),BigDecimal.ZERO,LocalDate.parse("2026-10-08"),CutoffType.BEFORE_1500));return if(sync){buys().confirmNav(t.id);buys().sync(t.id)}else t}
+ }
+ @Test fun localFailedUndoUnlocksOnlyAfterOriginalPositionIsVerified()=runTest {
+  val f=F(local=true);val accounts=setOf("1");val t=f.buy()
+  val quote=f.undo().quote(accounts,t.id)
+  f.apply=false;f.error=true
+  assertFalse(f.undo().confirm(accounts,quote))
+  assertFalse(f.undo().blocked(f.fund))
+  assertEquals(BuyStatus.SYNCED,f.bs.read().single().status)
+  assertEquals(2,f.posts)
+  f.apply=true;f.error=false
+  assertTrue(f.undo().confirm(accounts,f.undo().quote(accounts,t.id)))
+  assertEquals(3,f.posts)
+ }
+ @Test fun interruptedLocalUndoKeepsConflictsBlockedAndNeverReplays()=runTest {
+  val f=F();val accounts=setOf("1");val t=f.buy()
+  val quote=f.undo().quote(accounts,t.id)
+  f.apply=false;assertFalse(f.undo().confirm(accounts,quote))
+  val local=object:BuyGateway by f.gateway { override val atomicLocalWrites=true }
+  val restarted=TransactionUndo(f.bs,f.ss,f.us,local)
+  f.current=BuyBaseline(BigDecimal("120"),BigDecimal("2"))
+  assertFailsWith<UndoFailure>{restarted.reconcile(accounts,t.id)}
+  assertTrue(restarted.blocked(f.fund))
+  f.current=quote.before!!
+  restarted.resumeLocal(accounts)
+  assertFalse(restarted.blocked(f.fund))
+  assertEquals(2,f.posts)
+ }
+ @Test fun interruptedLocalUndoFinishesCommittedTargetWithoutWritingAgain()=runTest {
+  val f=F();val accounts=setOf("1");val t=f.buy()
+  val quote=f.undo().quote(accounts,t.id)
+  f.apply=false;assertFalse(f.undo().confirm(accounts,quote))
+  f.current=quote.restore!!
+  val local=object:BuyGateway by f.gateway { override val atomicLocalWrites=true }
+  val restarted=TransactionUndo(f.bs,f.ss,f.us,local)
+  restarted.resumeLocal(accounts)
+  restarted.resumeLocal(accounts)
+  assertFalse(restarted.blocked(f.fund))
+  assertEquals(listOf(t.id),restarted.deletedIds(accounts))
+  assertEquals(2,f.posts)
  }
  @Test fun syncedBuyRestoresExactOldHoldingThenHidesAndCannotRepeatPost()=runTest {
   val f=F();val t=f.buy();assertEquals(1,f.posts);val q=f.undo().quote(setOf("1"),t.id)

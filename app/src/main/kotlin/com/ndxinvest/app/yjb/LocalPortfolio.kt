@@ -69,7 +69,7 @@ internal class LocalPortfolio(context: Context) : BuyGateway {
     private fun accountOf(row: JsonObject) = row["accountId"]?.jsonPrimitive?.content ?: ACCOUNT
 
     private val navStorage = AndroidFormalNavStorage(context,local=true)
-    private val cache = FormalNavCache(navStorage)
+    private val navReader = LocalNavReader(navStorage, ::download)
     var latestSnapshot: JsonObject? = null
         private set
 
@@ -118,6 +118,7 @@ internal class LocalPortfolio(context: Context) : BuyGateway {
             row.getValue("hold_cost").jsonPrimitive.content.toBigDecimal())
     }
 
+    override val atomicLocalWrites = true
     override fun writeAvailable() = true
     override fun normalizeTarget(target: BuyBaseline) = target.copy(
         unitCost = if (target.unitCost.scale() > 24) target.unitCost.setScale(24, RoundingMode.HALF_UP) else target.unitCost
@@ -144,38 +145,15 @@ internal class LocalPortfolio(context: Context) : BuyGateway {
 
     override suspend fun officialHistory(fund: BuyFund): List<OfficialBuyNav> {
         checkFund(fund)
-        return cache.history(fund.fundCode) {
-            val code = fund.fundCode
-            val text = download("https://api.fund.eastmoney.com/f10/lsjz?fundCode=$code&pageIndex=1&pageSize=20", 256_000,
-                "https://fundf10.eastmoney.com/jjjz_$code.html")
-            try {
-                val payload = Json.parseToJsonElement(text).jsonObject
-                require(payload["ErrCode"]?.jsonPrimitive?.intOrNull == 0)
-                val rows = payload.getValue("Data").jsonObject.getValue("LSJZList").jsonArray.map {
-                    val row = it.jsonObject
-                    LocalDate.parse(row.getValue("FSRQ").jsonPrimitive.content) to
-                        row.getValue("DWJZ").jsonPrimitive.content.toBigDecimal()
-                }
-                val today = LocalDate.now(java.time.ZoneId.of("Asia/Shanghai"))
-                require(rows.all { (date, nav) -> date <= today && nav.signum() > 0 })
-                require(rows.map { it.first }.distinct().size == rows.size)
-                rows.toMap()
-            } catch (_: Exception) {
-                throw BuyFailure(BuyProblem.NAV_PROTOCOL)
-            }
-        }.map { OfficialBuyNav(it.key, it.value) }.sortedBy { it.date }
+        return navReader.history(fund.fundCode)
     }
 
     override suspend fun officialNav(fund: BuyFund, targetDate: LocalDate): BigDecimal? =
         resolveOfficialNav(fund, targetDate) { false }?.value
 
     override suspend fun resolveOfficialNav(fund: BuyFund, startDate: LocalDate, knownClosed: (LocalDate) -> Boolean): OfficialBuyNav? {
-        val history = officialHistory(fund)
-        val dates = history.associateBy { it.date }
-        var date = startDate
-        while (date !in dates && knownClosed(date)) date = date.plusDays(1)
-        if (history.firstOrNull()?.date?.let { date < it } == true) throw BuyFailure(BuyProblem.NAV_OUTSIDE_WINDOW)
-        return dates[date]
+        checkFund(fund)
+        return navReader.resolve(fund.fundCode, startDate, knownClosed)
     }
 
     suspend fun snapshot(): JsonObject = buildSnapshot(cachedOnly = false)
@@ -183,30 +161,20 @@ internal class LocalPortfolio(context: Context) : BuyGateway {
     suspend fun cachedSnapshot(): JsonObject = buildSnapshot(cachedOnly = true)
 
     private suspend fun buildSnapshot(cachedOnly: Boolean): JsonObject {
-        var cachedRows: Map<String, JsonObject>? = null
-        suspend fun cachedNav(code: String): OfficialBuyNav? {
-            val entries = cachedRows ?: navStorage.read().map { it.jsonObject }
-                .associateBy { it.getValue("fundId").jsonPrimitive.content }.also { cachedRows = it }
-            val nav = entries[code]?.get("navs")?.jsonArray?.lastOrNull()?.jsonObject ?: return null
-            return OfficialBuyNav(LocalDate.parse(nav.getValue("day").jsonPrimitive.content),
-                nav.getValue("unit_net").jsonPrimitive.content.toBigDecimal())
-        }
-
         val rows = positions.read().map { it.jsonObject }
+        val codes = rows.filter { it.getValue("hold_share").jsonPrimitive.content.toBigDecimal().signum() > 0 }
+            .map { it.getValue("code").jsonPrimitive.content }.toSet()
+        val quotes = navReader.latest(codes, cachedOnly)
         val funds = rows.map { row ->
             val code = row.getValue("code").jsonPrimitive.content
-            val fund = BuyFund(accountOf(row), row.getValue("fund_id").jsonPrimitive.content, code, row.getValue("short_name").jsonPrimitive.content)
-            val nav = if (cachedOnly) cachedNav(code) else try {
-                officialHistory(fund).lastOrNull()
-            } catch (e: BuyFailure) {
-                if (e.problem !in setOf(BuyProblem.NETWORK, BuyProblem.NAV_PROTOCOL)) throw e
-                cachedNav(code)
-            }
+            val quote = quotes[code]
+            val nav = quote?.nav
             val shares = row.getValue("hold_share").jsonPrimitive.content.toBigDecimal()
             val cost = shares.multiply(row.getValue("hold_cost").jsonPrimitive.content.toBigDecimal())
             buildJsonObject {
                 row.forEach { (key, value) -> put(key, value) }
                 put("holding_cost", cost.toPlainString())
+                if (quote?.fallback == true) put("cachedNav", true)
                 if (nav != null) {
                     val value = shares.multiply(nav.value)
                     put("last_net", nav.value.toPlainString())
@@ -220,7 +188,15 @@ internal class LocalPortfolio(context: Context) : BuyGateway {
         return buildJsonObject {
             put("displayName", "本地持仓")
             put("maskedId", "")
+            // Snapshot time anchors imports and statistical projections, not NAV freshness.
             put("lastSyncAt", Instant.now().toString())
+            val complete = quotes.values.all { it.nav != null && it.readAt != null }
+            val readAt = if (complete) quotes.values.mapNotNull { it.readAt }.minOrNull() else null
+            put("navReadAt", readAt?.toString().orEmpty())
+            if (quotes.values.any { it.fallback }) {
+                put("navFallback", true)
+                if (!cachedOnly) put("navWarning", "部分净值未能更新，已保留可用缓存。")
+            }
             put("groups", buildJsonArray {
                 accountIds.forEachIndexed { index, account ->
                     add(buildJsonObject {

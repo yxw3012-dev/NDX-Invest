@@ -7,10 +7,10 @@ import java.time.*
 internal object DcaDateDisplay {
     fun next(p:DcaPlan,s:DcaState,today:LocalDate):Pair<String,String> {
         if(!p.enabled)return "--" to "已暂停"
-        val c=BundledBuyCalendar.forCode(p.fund.fundCode)?:return "--" to "日期待核验"
+        val c=BundledBuyCalendar.forCode(p.fund.fundCode)
         if(p.history.isEmpty())return "--" to "日期待核验"
         val consumed=s.occurrences.filter {it.planId==p.id&&it.status==OccurrenceStatus.CREATED}.map {it.scheduledDate}.toSet()+s.catchupReviews.filter {it.decision==CatchupDecision.SKIPPED}.flatMap {r->r.slots.filter {it.planId==p.id}.map {it.date}}
-        var date=maxOf(p.history.first().firstDate,p.history.first().effectiveAt.atZone(ZoneId.of("Asia/Shanghai")).toLocalDate())
+        var date=DcaSchedule.scanStart(p)
         while(date<=today) {
             if(!c.covers(date))return "--" to "日期待核验"
             val v=DcaSchedule.version(p,date)

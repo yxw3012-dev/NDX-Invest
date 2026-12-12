@@ -1,15 +1,25 @@
 # NDX Invest
 
-维护前请先读 [维护交接](HANDOFF.md)。
+Android 本地基金记账工具，支持持仓、买卖记录、定投计划及个人收益统计。Production 从天天基金获取正式净值。应用中的买入、卖出和撤销只更新本机账本，不向基金平台下单。
 
-当前正式版：Android Production，当前手机安装包名 `com.ndxinvest.app.parallel`，应用名称 NDX Invest。
+## 构建与验证
 
-- [运维手册](docs/maintenance/OPERATIONS.md)：构建、安装、版本更新、故障排查与清理边界。
-- [目录分类](docs/maintenance/FILE_MAP.md)：哪些是源码、证据、工具、产物。
-- [本次清理记录](docs/maintenance/CLEANUP_2026-11-01.md)。
-- [当前正式 APK](releases/current/NDX-Invest.apk) 与 [校验信息](releases/current/manifest.json)。
-- [软件架构](docs/current/ARCHITECTURE.md)、[业务决策](docs/current/DECISIONS.md)。
-- [定投/队列](docs/current/DCA_QUEUE_CALENDAR.md)、[写入恢复](docs/current/WRITE_RECOVERY.md)、[撤销回退](docs/current/TRANSACTION_UNDO.md)。
+使用 JDK 17、Android SDK 36、Build Tools 36.0.0 和仓库自带的 Gradle Wrapper。前端契约测试可使用 Node.js 24。
 
-日常修改从 `app/`、`yjb/read/`、`frontend-v2/` 开始。持仓、交易和定投计划保存在本机，基金净值来自天天基金。
+```sh
+./gradlew :yjb:read:test :app:testProductionDebugUnitTest :market:domain:test
+./gradlew :app:assembleProductionDebug
+cd frontend-v2
+npm test
+```
 
+调试包输出到 `app/build/outputs/apk/production/debug/`。默认 Production 包名为 `com.ndxinvest.app`。构建时添加 `-PndxParallelInstall=true` 可使用独立的 `com.ndxinvest.app.parallel` 包名。两者的数据互不共享。升级前核对包名与签名，不要卸载或清除原应用数据。
+
+## 维护入口
+
+- [Android 端](app/src/main/kotlin/com/ndxinvest/app/) 负责 WebView、加密存储、网络访问和后台调度。
+- [交易模块](yjb/read/src/main/kotlin/com/ndxinvest/yjb/) 负责交易队列、定投、撤销和个人收益统计。
+- [前端](frontend-v2/README.md) 包含页面、原生适配器和回归测试。直接打开 HTML 使用演示数据。
+- [维护说明](docs/maintenance/OPERATIONS.md) 说明交易日历更新、迁移、净值缓存与撤销恢复。
+
+**交易日历**已核验至 2026-12-31。2027 年资料目前仅包含部分休市日期。需要新年度日历的交易会等待核验，定投计划管理页会提前 30 天提醒。

@@ -91,7 +91,9 @@ test('manual UI changes remain and the standalone plan page remains removed',()=
  assert.equal(pages['我的'].includes('<span class="row-title">定投计划</span>'),false);
 });
 test('business database schemas, migrations and retained history source are byte-for-byte intact',()=>{
- const inventory=JSON.parse(fs.readFileSync(path.join(project,'docs/cleanup-step4/scan-before.json'),'utf8')).inventory;
+ // Reconstructed from the first published source revision. The private cleanup report is not distributed.
+ const inventory=require('./fixtures/retained-source.json').inventory;
+ assert.ok(inventory.length>0);
  const protectedFiles=inventory.filter(f=> /^(core\/database\/|ledger\/|core\/network\/|core\/security\/|market\/)/.test(f.path)&&f.path!=='core/network/src/main/kotlin/com/ndxinvest/network/NetworkContracts.kt');
  for(const file of protectedFiles)assert.equal(sha(fs.readFileSync(path.join(project,file.path))),file.sha256,file.path);
 });

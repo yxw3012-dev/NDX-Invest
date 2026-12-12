@@ -1,0 +1,27 @@
+[
+  {
+    "scope": "shell",
+    "before": "",
+    "after": "    tradeDate.value = todayISO(); syncBuyDateLabel();\n"
+  },
+  {
+    "scope": "shell",
+    "before": "  // The prototype uses 2026; the ISO value and cutoff period are kept separately.\r\n  const tradeDate = document.createElement('input'); tradeDate.type = 'hidden'; tradeDate.id = 'buyDateISO'; tradeDate.value = '2026-10-02'; $('dateRow').append(tradeDate);\r\n",
+    "after": "  const todayISO = () => new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());\r\n  const tradeDate = document.createElement('input'); tradeDate.type = 'hidden'; tradeDate.id = 'buyDateISO'; tradeDate.value = todayISO(); $('dateRow').append(tradeDate);\r\n"
+  },
+  {
+    "scope": "shell",
+    "before": "    const [year,month,day] = tradeDate.value.split('-').map(Number); dateDraft = {year,month,day,period:tradePeriod.value};\r\n",
+    "after": "    const [year,month,day] = todayISO().split('-').map(Number); dateDraft = {year,month,day,period:tradePeriod.value};\r\n"
+  },
+  {
+    "scope": "shell",
+    "before": " const holdingLabels=localPortfolio?{NOT_CONNECTED:'正在打开持仓',INITIAL_LOADING:'正在加载持仓',READY:'可用',REFRESHING:'正在刷新持仓',EMPTY:'暂无基金',ERROR:'读取失败',OFFLINE_CACHE:'当前使用缓存'}:{NOT_CONNECTED:'连接养基宝后同步持仓',INITIAL_LOADING:'正在加载持仓',READY:'同步正常',REFRESHING:'正在刷新持仓',EMPTY:'养基宝暂无基金',ERROR:'持仓同步失败',OFFLINE_CACHE:'当前使用缓存',AUTH_EXPIRED:'养基宝登录已过期'};\n",
+    "after": " const holdingLabels=localPortfolio?{NOT_CONNECTED:'本地持仓',INITIAL_LOADING:'正在加载持仓',READY:'可用',REFRESHING:'正在刷新持仓',EMPTY:'暂无基金',ERROR:'读取失败',OFFLINE_CACHE:'当前使用缓存'}:{NOT_CONNECTED:'连接养基宝后同步持仓',INITIAL_LOADING:'正在加载持仓',READY:'同步正常',REFRESHING:'正在刷新持仓',EMPTY:'养基宝暂无基金',ERROR:'持仓同步失败',OFFLINE_CACHE:'当前使用缓存',AUTH_EXPIRED:'养基宝登录已过期'};\n"
+  },
+  {
+    "scope": "shell",
+    "before": "  const h=store.getState().holdingsState, layer=doc.getElementById('gapHoldingStatus'),visible=!(h.refreshCycle==='FAILURE'&&store.getState().holdings.length>0)&&!['READY','REFRESHING','OFFLINE_CACHE'].includes(h.status);\n",
+    "after": "  const h=store.getState().holdingsState, layer=doc.getElementById('gapHoldingStatus'),visible=!(localPortfolio&&['NOT_CONNECTED','INITIAL_LOADING'].includes(h.status))&&!(h.refreshCycle==='FAILURE'&&store.getState().holdings.length>0)&&!['READY','REFRESHING','OFFLINE_CACHE'].includes(h.status);\n"
+  }
+]

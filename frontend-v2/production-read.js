@@ -63,7 +63,7 @@
        ['NOT_CONNECTED','INITIAL_LOADING'].includes(payload.holdingsStatus) && !payload.refreshCycle){
       return;
     }
-    const lastSyncAt = data.lastSyncAt || '尚未同步';
+    const lastSyncAt = (data.navReadAt ?? data.lastSyncAt) || '尚未同步';
     const errorMessage = payload.errorMessage || '';
     const plans=payload.plans||state.plans;
     const planFor=id=>plans.find(p=>p.fundId===id&&p.enabled)||plans.find(p=>p.fundId===id);
@@ -71,13 +71,21 @@
     const holdingsState = {status:cycle?.status==='RUNNING'?(data.holdings.length?'REFRESHING':'INITIAL_LOADING'):payload.holdingsStatus,isCached:payload.holdingsStatus==='OFFLINE_CACHE',lastSyncAt,errorMessage,
       refreshCycle:cycle?.status||null,refreshError:cycle?.errorMessage||''};
     const imports=payload.initialPositions||state.initialPositions||[];
+    const scopedImports=new Map(imports.filter(r=>r.accountId!=null).map(r=>['yjb:'+r.accountId+':'+r.fundId,r]));
+    function initialFor(fund){
+      if(!fund)return null;
+      const scoped=scopedImports.get(fund.id);
+      if(scoped)return scoped;
+      if((data.fundCatalog||data.holdings).filter(h=>h.fundId===fund.fundId).length!==1)return null;
+      return imports.find(r=>r.accountId==null&&r.fundId===fund.fundId);
+    }
     const records=imports.map(r=>({...r,type:'初始持仓导入',status:'已导入',dateKey:window.V2DateTime(r.importedAt,true),dateLabel:window.V2DateTime(r.importedAt,true),weekday:'',time:r.importedAt,primaryText:(r.initialShares??'--')+' 份',secondaryText:'本地初始持仓',note:'建仓时录入的份额与成本'}));
     const recordTime=t=>{const value=Date.parse(t.time||t.createdAt||t.importedAt||'');return Number.isFinite(value)?value:0;};
     const transactions=[...records,...(payload.transactions||state.transactions.filter(t=>['BUY','SELL'].includes(t.kind))).map(t=>({...t,status:t.writeReviewRequired&&t.transactionStatus==='SYNCING'?'写入待核对':typeof v2TransactionLabels==='undefined'?t.transactionStatus:v2TransactionLabels[t.transactionStatus]}))]
       .sort((a,b)=>String(b.dateKey||'').localeCompare(String(a.dateKey||''))||recordTime(b)-recordTime(a)||String(a.id||'').localeCompare(String(b.id||'')));
     base.replaceUiState({...state,status:'ready',statusText:'',
       plans,fundCatalog:(data.fundCatalog||data.holdings).map(f=>({...f,autoInvest:!!planFor(f.id)?.enabled})),holdings:data.holdings.map(f=>({...f,autoInvest:!!planFor(f.id)?.enabled})),
-      details:data.details.map(f=>{const fund=data.holdings.find(h=>h.id===f.id),r=imports.find(r=>r.fundId===fund?.fundId),stats=payload.localStatistics?.funds?.[f.id];return {...f,autoInvest:v2PlanStatus(planFor(f.id)),holdingStartDate:r?.holdingStartDate||null,holdingDays:r?.holdingStartDate?Math.floor((Date.now()-Date.parse(r.holdingStartDate+'T00:00:00+08:00'))/86400000):null,annualized:'--',...(stats||{}),statisticsMessage:stats?.message||''};}),overview:payload.localStatistics?.overview?{...data.overview,metrics:[...(data.overview.metrics||[]).slice(0,3),payload.localStatistics.overview.annualized||'--']}:data.overview,
+      details:data.details.map(f=>{const fund=data.holdings.find(h=>h.id===f.id),r=initialFor(fund),stats=payload.localStatistics?.funds?.[f.id];return {...f,autoInvest:v2PlanStatus(planFor(f.id)),holdingStartDate:r?.holdingStartDate||null,holdingDays:r?.holdingStartDate?Math.floor((Date.now()-Date.parse(r.holdingStartDate+'T00:00:00+08:00'))/86400000):null,annualized:'--',...(stats||{}),statisticsMessage:stats?.message||''};}),overview:payload.localStatistics?.overview?{...data.overview,metrics:[...(data.overview.metrics||[]).slice(0,3),payload.localStatistics.overview.annualized||'--']}:data.overview,
       localStatistics:payload.localStatistics||null,
       initialPositions:imports,transactions,
       yjbAccount:{status:payload.accountStatus,displayName:data.displayName||'本地持仓',maskedId:data.maskedId||'--',lastSyncAt,errorMessage},
@@ -181,9 +189,10 @@
     const selects=node('cycleRow')?.querySelectorAll('select');
     const nextText=selects?.length===2?v2PlanNextDate({...p,frequency:selects[0].value,weekday:Number(selects[1].value),monthDay:Number(selects[1].value)}):p.nextDateText;
     const value=node('firstDateValue');if(value&&value.textContent!==nextText)value.textContent=nextText;
-    if(feedback&&(feedback.textContent==='仅保存 Mock 计划，不执行交易。'||feedback.dataset.autoStatus==='true'||p.automationProblem)){
-      const problems={WRITE_PENDING:'同步结果正在核对，不会重复提交持仓。',CATCHUP_REVIEW:'积压期次需确认，请核对下方日期和金额。',RATE_LIMITED:'净值请求频繁，稍后再检查。',AUTH_EXPIRED:'暂时无法读取数据。',EXTERNAL_CHANGED:'持仓发生变化，自动记账已暂停，请核对交易详情。',PENDING_TRANSACTION:'该基金存在未完成交易，处理后继续自动定投。',NAV_OUTSIDE_WINDOW:'未处理日期超出可读取的净值范围，已停止补记，请核对。',WRITE_UNVERIFIED:'写入证据暂不可用，未发送写入。',NETWORK:'暂时无法读取数据，稍后自动重试。',VERIFY_FAILED:'同步结果未验证，请先核对交易详情。'};
-      feedback.dataset.autoStatus='true';feedback.textContent=p.automationProblem?(problems[p.automationProblem]||'自动定投暂未完成，请核对交易详情。'):'正式净值公布后自动记账并更新本地持仓。休市日期不生成记录；记录可能延迟出现。';
+    if(feedback&&(feedback.textContent==='仅保存 Mock 计划，不执行交易。'||feedback.dataset.autoStatus==='true'||p.automationProblem||(p.calendarNotice&&feedback.hidden))){
+      const problems={CALENDAR_UNAVAILABLE:'交易日期尚未核验，请更新交易日历。',WRITE_PENDING:'同步结果正在核对，不会重复提交持仓。',CATCHUP_REVIEW:'积压期次需确认，请核对下方日期和金额。',RATE_LIMITED:'净值请求频繁，稍后再检查。',AUTH_EXPIRED:'暂时无法读取数据。',EXTERNAL_CHANGED:'持仓发生变化，自动记账已暂停，请核对交易详情。',PENDING_TRANSACTION:'该基金存在未完成交易，处理后继续自动定投。',NAV_OUTSIDE_WINDOW:'未处理日期超出可读取的净值范围，已停止补记，请核对。',WRITE_UNVERIFIED:'写入证据暂不可用，未发送写入。',NETWORK:'暂时无法读取数据，稍后自动重试。',VERIFY_FAILED:'同步结果未验证，请先核对交易详情。'};
+      if(p.calendarNotice||p.automationProblem)feedback.hidden=false;
+      feedback.dataset.autoStatus='true';feedback.textContent=p.automationProblem?(problems[p.automationProblem]||'自动定投暂未完成，请核对交易详情。'):p.calendarNotice||'正式净值公布后自动记账并更新本地持仓。休市日期不生成记录；记录可能延迟出现。';
     }
     if(execute){execute.hidden=true;execute.style.display='none';}
   }

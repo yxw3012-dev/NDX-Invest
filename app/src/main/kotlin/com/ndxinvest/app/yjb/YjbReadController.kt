@@ -156,6 +156,7 @@ internal class YjbReadController(private val activity:ComponentActivity,private 
         val status=payload["holdingsStatus"]?.jsonPrimitive?.content
         val error=payload["errorMessage"]?.jsonPrimitive?.content.orEmpty()
         return if(status in setOf("READY","EMPTY"))error else when(status) {
+            "OFFLINE_CACHE"->error.ifBlank { "净值刷新未完成，已保留可用缓存。" }
             "NOT_CONNECTED"->"本地持仓尚未打开"
             else->"持仓读取失败，已保留可用数据"
         }
@@ -170,7 +171,9 @@ internal class YjbReadController(private val activity:ComponentActivity,private 
                 check={NativeDcaAutomation.checkWithinGate(activity.applicationContext,notify=false,updateCatchup=true)},
                 finalRead={changed->
                     buyRows=buyStorage.read();sellRows=sellStorage.read();planState=planStorage.read()
-                    refreshLocalNavs();if(changed){repository.refresh();readError()}else ""
+                    val navError=refreshLocalNavs()
+                    if(changed)repository.refresh()
+                    listOf(navError,if(changed) readError() else "").filter {it.isNotBlank()}.joinToString("；")
                 },
             )
             refreshCycle=buildJsonObject {put("status",if(result.passed)"SUCCESS" else "FAILURE");put("errorMessage",result.errors.joinToString("；"))}
@@ -401,7 +404,15 @@ internal class YjbReadController(private val activity:ComponentActivity,private 
                         android.util.Log.w("NdxMigration",message)
                         render(buildJsonObject {put("accountStatus","CONNECTED");put("holdingsStatus","ERROR");put("errorMessage","暂时无法打开本地持仓，请重试。")})
                         return@withLock
-                    };booted=true;try{buyRows=buyRepository.restore();sellRows=sellRepository.restore()}catch(_:BuyFailure){render(buildJsonObject {put("localError","本地交易历史无法读取，已阻止新交易保存。")})};try{planState=plans.restore()}catch(_:Exception){render(buildJsonObject {put("localError","本地定投计划无法恢复，未创建任何交易。")})}
+                    }
+                    try {
+                        undo.resumeLocal(buyGateway.accounts())
+                    } catch(e:CancellationException) {
+                        throw e
+                    } catch(_:Exception) {
+                        render(buildJsonObject {put("localError","有未完成的撤销，请在记录中重新核对。")})
+                    }
+                    booted=true;try{buyRows=buyRepository.restore();sellRows=sellRepository.restore()}catch(_:BuyFailure){render(buildJsonObject {put("localError","本地交易历史无法读取，已阻止新交易保存。")})};try{planState=plans.restore()}catch(_:Exception){render(buildJsonObject {put("localError","本地定投计划无法恢复，未创建任何交易。")})}
                     repository.restore(buyGateway::cachedSnapshot)
                     publish()
                     repository.refresh()
@@ -413,14 +424,16 @@ internal class YjbReadController(private val activity:ComponentActivity,private 
             if(action=="boot")try{recoverCreation()}catch(e:CancellationException){throw e}catch(_:Exception){render(buildJsonObject {put("localError","上一笔提交结果暂无法安全核对，请勿重复提交。")})}
         };if(action=="boot")NativeDcaAutomation.run(activity.applicationContext)}
     }
-    private suspend fun refreshLocalNavs() {
+    private suspend fun refreshLocalNavs():String {
+        var failed=false
         val accounts=buyGateway.latestSnapshot?.get("groups")?.jsonArray?.map {it.jsonObject["accountId"]!!.jsonPrimitive.content}.orEmpty()
         for(e in localFunds.read()) {
             val r=e.jsonObject
             if(r["kind"]?.jsonPrimitive?.content!="PLACEHOLDER"||r["accountId"]!!.jsonPrimitive.content !in accounts)continue
             val f=BuyFund(r["accountId"]!!.jsonPrimitive.content,r["fundId"]!!.jsonPrimitive.content,r["fundCode"]!!.jsonPrimitive.content,r["name"]!!.jsonPrimitive.content)
-            try {buyGateway.officialHistory(f).maxByOrNull {it.date}?.let {localNavs[f.fundId]=it;additions.rememberNav(f.fundId,it)}}catch(e:CancellationException){throw e}catch(_:Exception){}
+            try {buyGateway.officialHistory(f).maxByOrNull {it.date}?.let {localNavs[f.fundId]=it;additions.rememberNav(f.fundId,it)}}catch(e:CancellationException){throw e}catch(_:Exception){failed=true}
         }
+        return if(failed)"部分自选基金净值未能更新。" else ""
     }
     private suspend fun processFundAddition(action:String) {
         var requestId=""

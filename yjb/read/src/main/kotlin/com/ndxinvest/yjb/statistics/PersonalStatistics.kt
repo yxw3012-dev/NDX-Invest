@@ -32,14 +32,18 @@ object PersonalStatistics {
                 Position(BuyFund(group.jsonObject.text("accountId")!!,id,quotes[id]?.text("code")?:h.text("code")?:"--",""),h,quotes[id]?:JsonObject(emptyMap()))}
         }
         val duplicateFunds=positions.groupingBy {it.fund.fundId}.eachCount()
-        val imported=imports.groupBy {it.jsonObject.text("fundId")}
+        val imported=imports.map { it.jsonObject }.groupBy { it.text("accountId") to it.text("fundId") }
         val buyGroups=buys.groupBy {it.input.fund.uiId};val sellGroups=sells.groupBy {it.input.fund.uiId}
         val results=positions.map {p->
             try {
-                val row=imported[p.fund.fundId]?.singleOrNull()?.jsonObject
+                val scoped=imported[p.fund.accountId to p.fund.fundId].orEmpty()
+                val legacy=imported[null to p.fund.fundId].orEmpty()
+                val ambiguous=scoped.size>1 || (legacy.isNotEmpty() &&
+                    (duplicateFunds[p.fund.fundId]!=1 || legacy.size>1 || scoped.isNotEmpty()))
+                val row=scoped.singleOrNull() ?: legacy.singleOrNull()
                 val fundBuys=buyGroups[p.fund.uiId].orEmpty()
-                val result=fund(p,row,fundBuys,sellGroups[p.fund.uiId].orEmpty(),today,duplicateFunds[p.fund.fundId]!=1)
-                val start=if(duplicateFunds[p.fund.fundId]==1)holdingOrigin(row,fundBuys,today)else null
+                val result=fund(p,row,fundBuys,sellGroups[p.fund.uiId].orEmpty(),today,ambiguous)
+                val start=if(!ambiguous)holdingOrigin(row,fundBuys,today)else null
                 result.copy(start=start,days=start?.takeIf {decimal(p.raw,"hold_share")?.signum()==1&&it<=today}?.let {ChronoUnit.DAYS.between(it,today)})
             }
             catch(_:Exception){unavailable(p.fund.uiId,"INCOMPLETE_DATA")}

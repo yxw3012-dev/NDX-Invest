@@ -4,6 +4,6 @@
 
 contracts/、tests/ 与 fixtures 保留作回归。历史预览和截图已删除；运行测试会重新生成 artifacts，构建会重新生成 dist。
 
-设计/验收笔记归类至 ../docs/design/frontend，正式运维流程见 ../docs/maintenance/OPERATIONS.md。独立打开是 Mock 演示，不操作真实账户。
+构建与日历更新见[维护说明](../docs/maintenance/OPERATIONS.md)。独立打开是 Mock 演示，不操作真实账户。
 
 src/models/ui-models.d.ts 是仍被 contracts/backend-ports.d.ts 和契约检查引用的类型声明，必须保留；不能按编译残留删除。

@@ -34,6 +34,39 @@ class CalendarQueueTest {
         suspend fun buy(date:String,amount:String="100")=buyRepo().create(BuyInput(fund,BigDecimal(amount),BigDecimal.ZERO,LocalDate.parse(date),CutoffType.BEFORE_1500),autoSync=true)
         fun nav(date:String){navs[LocalDate.parse(date)]=BigDecimal("2")}
     }
+    @Test fun missingNewYearDoesNotDiscardLastVerifiedPeriod()=runTest {
+        val f=F()
+        f.at("2026-12-30");f.plan()
+        f.at("2027-01-04")
+        val report=f.engine().materializeDue(setOf("1"),true)
+        assertEquals(setOf(BuyProblem.CALENDAR_UNAVAILABLE),report.problems)
+        assertEquals(LocalDate.parse("2026-12-31"),f.bs.read().single().scheduledDate)
+        assertNull(f.engine().reservedBefore(f.fund,LocalDate.parse("2026-12-31")))
+    }
+    @Test fun biweeklyMigrationRetainsAlternatingWeek()=runTest {
+        val f=F()
+        val plan=f.plans().create(f.fund,DcaConfig(BigDecimal.TEN,BigDecimal.ZERO,DcaFrequency.BIWEEKLY,4,1),true,"885e825b-6aa0-4a30-9786-c65a2c41141e")
+        assertEquals(LocalDate.parse("2026-10-08"),plan.nextDate)
+        f.at("2026-10-12")
+        assertEquals(LocalDate.parse("2026-10-22"),DcaSchedule.migrate(plan,f.time).nextDate)
+    }
+    @Test fun migrationExcludesPriorPeriodsEvenOnRefreshAndRestart()=runTest {
+        val f=F()
+        val plan=f.plan()
+        f.at("2026-10-12")
+        f.ds.write(DcaState(listOf(DcaSchedule.migrate(plan,f.time))))
+        val accounts=setOf("1")
+        for(refresh in listOf(false,true)) {
+            assertTrue(f.engine().materializeDue(accounts,refresh).problems.isEmpty())
+            assertTrue(f.bs.read().isEmpty())
+            assertNull(f.engine().reservedBefore(f.fund,LocalDate.parse("2026-10-12")))
+        }
+        val state=f.ds.read()
+        assertEquals("2026-10-13",DcaDateDisplay.next(state.plans.single(),state,LocalDate.parse("2026-10-12")).first)
+        f.at("2026-10-13")
+        f.engine().materializeDue(accounts,true)
+        assertEquals(LocalDate.parse("2026-10-13"),f.bs.read().single().scheduledDate)
+    }
     @Test fun calendarCreatesWaitingRecordAtCutoffAndAdvancesNextDateWithoutNav()=runTest {
         val f=F();f.plan();f.at("2026-10-08",14);assertTrue(f.engine().materializeDue(setOf("1")).problems.isEmpty());assertTrue(f.bs.read().isEmpty())
         f.at("2026-10-08");f.engine().materializeDue(setOf("1"));val t=f.bs.read().single()

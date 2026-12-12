@@ -17,6 +17,7 @@ object DcaCodec {
             put("frequency",p.config.frequency.name);put("weekday",p.config.weekday);put("monthDay",p.config.monthDay);put("note",p.config.note)
             put("firstDate",p.firstDate.toString());put("nextDate",p.nextDate.toString());put("enabled",p.enabled);put("deleted",p.deleted);put("revision",p.revision)
             put("createdAt",p.createdAt.toString());put("updatedAt",p.updatedAt.toString())
+            p.localStart?.let {put("localStart",it.toString())}
             put("history",JsonArray(p.history.map {v->buildJsonObject {put("effectiveAt",v.effectiveAt.toString());put("config",config(v.config));put("enabled",v.enabled);put("firstDate",v.firstDate.toString());put("revision",v.revision)}}))
             p.lastCheckedAt?.let {put("lastCheckedAt",it.toString())};p.automationProblem?.let {put("automationProblem",it.name)}
             p.lastObservedNavDate?.let {put("lastObservedNavDate",it.toString())}
@@ -38,7 +39,8 @@ object DcaCodec {
         require(rows.size==1);val o=rows.single().jsonObject;require(o.s("schemaVersion")=="1")
         DcaState(o["plans"]!!.jsonArray.map {r->val p=r.jsonObject
             DcaPlan(p.s("id"),parseFund(p["fund"]!!.jsonObject),parseConfig(p),LocalDate.parse(p.s("firstDate")),LocalDate.parse(p.s("nextDate")),p.s("enabled").toBooleanStrict(),p.s("deleted").toBooleanStrict(),p.s("revision").toLong(),Instant.parse(p.s("createdAt")),Instant.parse(p.s("updatedAt")),
-                p["history"]?.jsonArray?.map {row->val v=row.jsonObject;DcaVersion(Instant.parse(v.s("effectiveAt")),parseConfig(v["config"]!!.jsonObject),v.s("enabled").toBooleanStrict(),LocalDate.parse(v.s("firstDate")),v.s("revision").toLong())}.orEmpty(),p["lastCheckedAt"]?.jsonPrimitive?.content?.let(Instant::parse),p["automationProblem"]?.jsonPrimitive?.content?.let(BuyProblem::valueOf),p["lastObservedNavDate"]?.jsonPrimitive?.content?.let(LocalDate::parse))
+                p["history"]?.jsonArray?.map {row->val v=row.jsonObject;DcaVersion(Instant.parse(v.s("effectiveAt")),parseConfig(v["config"]!!.jsonObject),v.s("enabled").toBooleanStrict(),LocalDate.parse(v.s("firstDate")),v.s("revision").toLong())}.orEmpty(),p["lastCheckedAt"]?.jsonPrimitive?.content?.let(Instant::parse),p["automationProblem"]?.jsonPrimitive?.content?.let(BuyProblem::valueOf),p["lastObservedNavDate"]?.jsonPrimitive?.content?.let(LocalDate::parse),
+                p["localStart"]?.jsonPrimitive?.content?.let(LocalDate::parse))
         },o["occurrences"]!!.jsonArray.map {r->val p=r.jsonObject
             DcaOccurrence(p.s("planId"),LocalDate.parse(p.s("scheduledDate")),p.s("transactionId"),BuyInput(parseFund(p["fund"]!!.jsonObject),p.s("amount").toBigDecimal(),p.s("feeRate").toBigDecimal(),LocalDate.parse(p.s("tradeDate")),CutoffType.valueOf(p.s("cutoff")),p.s("note")),OccurrenceStatus.valueOf(p.s("status")),Instant.parse(p.s("requestedAt")),p["officialNav"]?.jsonObject?.let {OfficialBuyNav(LocalDate.parse(it.s("date")),it.s("value").toBigDecimal())})
         },o["catchupReviews"]?.jsonArray?.map {row->val r=row.jsonObject;val b=r["baseline"]!!.jsonObject
@@ -65,6 +67,7 @@ object DcaCodec {
         val today=now.atZone(ZoneId.of("Asia/Shanghai")).toLocalDate()
         val pending=s.occurrences.any {it.planId==p.id&&it.scheduledDate==p.nextDate&&it.status==OccurrenceStatus.RESERVED}
         val display=DcaDateDisplay.next(p,s,today)
+        BundledBuyCalendar.notice(today)?.let {put("calendarNotice",it)}
         put("id",p.id);put("fundId",p.fund.uiId);put("amountInput",p.config.amount.toPlainString());put("frequency",p.config.frequency.name.lowercase())
         put("weekday",p.config.weekday);put("monthDay",p.config.monthDay);put("firstDate",p.firstDate.toString());put("nextDate",p.nextDate.toString())
         put("nextDateDisplay",display.first.replace('-','.'));put("nextStatusText",display.second)

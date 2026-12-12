@@ -41,7 +41,7 @@ object YjbMapper {
                 put("id",id);put("amount",money(value));put("cost",money(cost));put("shares",plain(shares));put("avgNav",plain(unitCost))
                 put("autoInvest","未设置");put("profit",money(profit,true));put("profitRate",rate?.let { signed(it)+"%" }?:"--")
                 put("annualized","--");put("realizedProfit","--");put("cumulativeProfit","--")
-                put("nav",plain(nav));put("navDelta","--");put("navDate",navDate?:"--");put("navStatus",if(nav==null)"暂无正式净值" else if(snapshot.text("displayName")=="本地持仓")"天天基金 · 正式净值" else "养基宝 · 正式净值")
+                put("nav",plain(nav));put("navDelta","--");put("navDate",navDate?:"--");put("navStatus",if(nav==null)"暂无正式净值" else if(h["cachedNav"]?.jsonPrimitive?.booleanOrNull==true)"天天基金 · 缓存净值" else if(snapshot.text("displayName")=="本地持仓")"天天基金 · 正式净值" else "养基宝 · 正式净值")
                 put("officialNav",nav?.toPlainString()?.let(::JsonPrimitive)?:JsonNull);put("officialNavTime",navDate?.let(::JsonPrimitive)?:JsonNull)
                 put("estimatedNav",JsonNull);put("estimatedNavTime",JsonNull) // unverified estimate fields are never invented
             }
@@ -55,7 +55,7 @@ object YjbMapper {
         return buildJsonObject {
             put("fundCatalog",JsonArray(catalog));put("holdings",JsonArray(holdings));put("details",JsonArray(details));put("overview",buildJsonObject {
                 put("amount",money(totalValue));put("metrics",JsonArray(listOf(money(totalCost),money(totalProfit,true),rate?.let { signed(it)+"%" }?:"--","--").map(::JsonPrimitive)))
-            });put("displayName",snapshot["displayName"]!!);put("maskedId",snapshot["maskedId"]!!);put("lastSyncAt",snapshot["lastSyncAt"]!!)
+            });snapshot["navReadAt"]?.let {put("navReadAt",it)};put("displayName",snapshot["displayName"]!!);put("maskedId",snapshot["maskedId"]!!);put("lastSyncAt",snapshot["lastSyncAt"]!!)
         }
     }
     private fun decimal(o:JsonObject,key:String):BigDecimal? {

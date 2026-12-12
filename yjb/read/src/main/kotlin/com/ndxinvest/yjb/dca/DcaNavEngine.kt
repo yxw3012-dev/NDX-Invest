@@ -43,7 +43,7 @@ class DcaNavEngine(private val storage:DcaStorage,private val buyStorage:BuyStor
                 // A long offline interval may exceed the endpoint's returned history. Do not silently
                 // substitute the latest NAV or invent holiday decisions for the uncovered interval.
                 val oldest=history.firstOrNull()?.date
-                val firstEligible=activePlans.minOf {p->maxOf(p.history.first().firstDate,p.history.first().effectiveAt.atZone(ZoneId.of("Asia/Shanghai")).toLocalDate())}
+                val firstEligible=activePlans.minOf {p->DcaSchedule.scanStart(p)}
                 val byDate=history.associateBy {it.date}
                 val currentState=storage.read()
                 val consumed=currentState.occurrences.map {it.planId to it.scheduledDate}.toSet()+
@@ -105,9 +105,10 @@ class DcaNavEngine(private val storage:DcaStorage,private val buyStorage:BuyStor
             val current=storage.read()
             val consumed=current.occurrences.filter {it.status==OccurrenceStatus.CREATED}.map {it.planId to it.scheduledDate}.toSet()+current.catchupReviews.filter {it.decision==CatchupDecision.SKIPPED}.flatMap {it.slots.map {v->v.planId to v.date}}
             val slots=mutableListOf<DcaCatchupSlot>()
-            val first=group.minOf {maxOf(it.history.first().firstDate,it.history.first().effectiveAt.atZone(ZoneId.of("Asia/Shanghai")).toLocalDate())}
+            val first=group.minOf(DcaSchedule::scanStart)
             var date=first
-            while(date<=until) {
+            // Process the verified prefix even if the device came back online after year end.
+            while(date<=until && date<=c.coverageEnd) {
                 if(!c.covers(date))throw BuyFailure(BuyProblem.CALENDAR_UNAVAILABLE)
                 if(c.isOpen(date))for(p in group.sortedBy {it.id}) {
                     val v=DcaSchedule.version(p,date)?:continue
@@ -132,7 +133,9 @@ class DcaNavEngine(private val storage:DcaStorage,private val buyStorage:BuyStor
                 if(!(last?.submittedTarget?:review.baseline).equivalent(gateway.current(fund)))throw BuyFailure(BuyProblem.EXTERNAL_CHANGED)
             }
             for(slot in slots)plans.executeScheduled(slot.planId,slot.date)
-            plans.checked(group.map {it.id}.toSet(),null,resolvedReviews=if(updateCatchup)pending.map {it.id}.toSet() else emptySet())
+            val problem=if(date<=until) BuyProblem.CALENDAR_UNAVAILABLE else null
+            if(problem!=null)errors+=problem
+            plans.checked(group.map {it.id}.toSet(),problem,resolvedReviews=if(updateCatchup)pending.map {it.id}.toSet() else emptySet())
         }catch(e:CancellationException){throw e}
         catch(e:BuyFailure){errors+=e.problem;plans.checked(group.map {it.id}.toSet(),e.problem);if(e.problem in setOf(BuyProblem.AUTH_EXPIRED,BuyProblem.STORAGE,BuyProblem.RATE_LIMITED))break}
         return Report(0,errors)
@@ -142,7 +145,7 @@ class DcaNavEngine(private val storage:DcaStorage,private val buyStorage:BuyStor
         val state=storage.read();val today=now().atZone(ZoneId.of("Asia/Shanghai")).toLocalDate()
         for(p in state.plans.filter {it.fund.uiId==fund.uiId&&it.enabled&&!it.deleted&&it.history.isNotEmpty()}) {
             val c=calendar(fund.fundCode)?:return BuyProblem.CALENDAR_UNAVAILABLE
-            var date=maxOf(p.history.first().firstDate,p.history.first().effectiveAt.atZone(ZoneId.of("Asia/Shanghai")).toLocalDate())
+            var date=DcaSchedule.scanStart(p)
             while(date<=minOf(target,today)) {
                 if(!c.covers(date))return BuyProblem.CALENDAR_UNAVAILABLE
                 val v=DcaSchedule.version(p,date)

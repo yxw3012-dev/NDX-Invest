@@ -108,6 +108,7 @@ object BuyCalculation {
 class BuyCalendar(val fundCode:String,val coverageStart:LocalDate,val coverageEnd:LocalDate,openDates:Set<LocalDate>,val source:String,private val additionalClosedDates:Set<LocalDate> = emptySet()) {
     private val days=openDates.sorted()
     init {require(days.isNotEmpty()&&days.all {it in coverageStart..coverageEnd})}
+    internal fun forFund(code:String)=BuyCalendar(code,coverageStart,coverageEnd,days.toSet(),source,additionalClosedDates)
     fun isClosed(date:LocalDate)=date in additionalClosedDates||(date in coverageStart..coverageEnd&&date !in days)
     fun covers(date:LocalDate)=date in coverageStart..coverageEnd
     fun isOpen(date:LocalDate):Boolean {if(!covers(date))throw BuyFailure(BuyProblem.CALENDAR_UNAVAILABLE);return date in days}

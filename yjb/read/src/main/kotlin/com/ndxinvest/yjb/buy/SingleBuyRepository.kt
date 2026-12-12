@@ -24,6 +24,8 @@ interface BuyGateway {
         return officialNav(fund,date)?.let {OfficialBuyNav(date,it)}
     }
     /** The adapter validates the verified overwrite contract before enabling any POST. */
+    /** Only a serialized, atomic local write can guarantee there is no delayed completion. */
+    val atomicLocalWrites:Boolean get()=false
     fun writeAvailable():Boolean
     fun normalizeTarget(target:BuyBaseline):BuyBaseline
     fun matches(actual:BuyBaseline,target:BuyBaseline):Boolean

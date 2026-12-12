@@ -61,6 +61,7 @@ internal object NativeDcaAutomation {
                 BuyProblem.CATCHUP_REVIEW in failures->"有待补记的定投期次，请刷新以自动补记。"
                 BuyProblem.RATE_LIMITED in failures->"净值请求频繁，已暂停请求，请稍后重试。"
                 BuyProblem.EXTERNAL_CHANGED in failures->"交易检查发现持仓变化，请核对"
+                BuyProblem.CALENDAR_UNAVAILABLE in failures->"交易日期尚未核验，请更新交易日历。"
                 BuyProblem.STORAGE in failures->"交易记录未能安全保存"
                 else->"交易检查或同步未完成，请查看记录与计划状态"
             }

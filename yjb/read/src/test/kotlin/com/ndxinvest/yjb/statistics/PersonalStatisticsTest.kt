@@ -124,6 +124,25 @@ class PersonalStatisticsTest {
         val b=buy(date="2026-10-04",synced="2026-10-05T00:00:00Z")
         assertEquals("VALUATION_BEFORE_CASH_FLOW",text(result(snapshot(b.submittedTarget!!,"1100","2026-10-03"),buys=listOf(b)),"reason"))
     }
+    @Test fun sameFundAcrossAccountsHasSeparateImportsAndStatistics() {
+        val raw=snapshot()
+        val group=raw.getValue("groups").jsonArray.first().jsonObject
+        val second=JsonObject(group+("accountId" to JsonPrimitive("2")))
+        val both=JsonObject(raw+("groups" to JsonArray(listOf(group,second))))
+        val rows=InitialPositionStore.import(JsonArray(emptyList()),both)
+        assertEquals(2,rows.size)
+        assertEquals(2,rows.map { it.jsonObject["id"] }.distinct().size)
+        assertEquals(rows,InitialPositionStore.import(rows,both))
+        val edited=InitialPositionStore.edit(rows,rows.first().jsonObject.text("id")!!,"2025-10-05",LocalDate.parse("2026-10-05"))
+        val stats=result(both,edited).getValue("funds").jsonObject
+        assertEquals("+10.00%",stats.getValue("yjb:1:17").jsonObject.text("annualized"))
+        assertEquals("MISSING_INITIAL_DATE",stats.getValue("yjb:2:17").jsonObject.text("reason"))
+        assertEquals(imports(),InitialPositionStore.import(imports(),both))
+        assertEquals("INCOMPLETE_DATA",text(result(both,imports()),"reason"))
+        val migrated=InitialPositionStore.import(imports(),raw).single().jsonObject
+        assertEquals("1",migrated.text("accountId"))
+        assertEquals(imports().first().jsonObject["id"],migrated["id"])
+    }
     @Test fun overallRateCombinesCashFlowsAndRequiresAlignedDates() {
         val raw=snapshot();val second=raw["groups"]!!.jsonArray[0].jsonObject["funds"]!!.jsonArray[0].jsonObject.let {JsonObject(it+mapOf("fund_id" to JsonPrimitive("18"),"money" to JsonPrimitive("1200")))}
         val groups=buildJsonArray {add(buildJsonObject {put("accountId","1");put("funds",JsonArray(listOf(raw["groups"]!!.jsonArray[0].jsonObject["funds"]!!.jsonArray[0],second)))})}

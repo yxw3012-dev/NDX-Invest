@@ -14,7 +14,8 @@ data class DcaConfig(val amount:BigDecimal,val feeRate:BigDecimal,val frequency:
 data class DcaVersion(val effectiveAt:Instant,val config:DcaConfig,val enabled:Boolean,val firstDate:LocalDate,val revision:Long) {override fun toString()="DcaVersion[REDACTED]"}
 data class DcaPlan(val id:String,val fund:BuyFund,val config:DcaConfig,val firstDate:LocalDate,val nextDate:LocalDate,
     val enabled:Boolean,val deleted:Boolean=false,val revision:Long=1,val createdAt:Instant,val updatedAt:Instant,val history:List<DcaVersion> = emptyList(),
-    val lastCheckedAt:Instant?=null,val automationProblem:BuyProblem?=null,val lastObservedNavDate:LocalDate?=null) {override fun toString()="DcaPlan[REDACTED]"}
+    val lastCheckedAt:Instant?=null,val automationProblem:BuyProblem?=null,val lastObservedNavDate:LocalDate?=null,
+    val localStart:LocalDate?=null) {override fun toString()="DcaPlan[REDACTED]"}
 enum class OccurrenceStatus { RESERVED, CREATED }
 /** Immutable request snapshot before BUY creation. Automatic occurrences use the formal NAV date;
  * older manual occurrences retain their original click-time trade date and are never taken over. */
@@ -25,7 +26,24 @@ interface DcaStorage {suspend fun read():DcaState;suspend fun write(state:DcaSta
 
 /** Date-only local plan cadence. No fund calendar, task dispatch or implicit trade is performed. */
 object DcaSchedule {
-    fun version(p:DcaPlan,date:LocalDate)=p.history.lastOrNull {it.effectiveAt<date.atTime(15,0).atZone(ZoneId.of("Asia/Shanghai")).toInstant()}
+    // The imported snapshot already accounts for the migration day and earlier activity.
+    fun migrate(plan:DcaPlan, now:Instant):DcaPlan {
+        val today=now.atZone(ZoneId.of("Asia/Shanghai")).toLocalDate()
+        val bounded=plan.copy(localStart=today.plusDays(1))
+        if(!plan.enabled || plan.deleted || plan.nextDate>today) return bounded
+        var next=firstAfter(today,plan.config)
+        if(plan.config.frequency==DcaFrequency.BIWEEKLY &&
+            java.time.temporal.ChronoUnit.DAYS.between(plan.nextDate,next)%14L!=0L)next=next.plusWeeks(1)
+        val revision=plan.revision+1
+        return bounded.copy(nextDate=next,updatedAt=now,revision=revision,
+            history=plan.history+DcaVersion(now,plan.config,true,next,revision))
+    }
+    fun scanStart(p:DcaPlan):LocalDate {
+        val first=p.history.first()
+        return maxOf(first.firstDate, first.effectiveAt.atZone(ZoneId.of("Asia/Shanghai")).toLocalDate(),
+            p.localStart ?: LocalDate.MIN)
+    }
+    fun version(p:DcaPlan,date:LocalDate)=if(p.localStart!=null && date<p.localStart) null else p.history.lastOrNull {it.effectiveAt<date.atTime(15,0).atZone(ZoneId.of("Asia/Shanghai")).toInstant()}
     fun matches(date:LocalDate,v:DcaVersion):Boolean=date>=v.firstDate&&v.enabled&&when(v.config.frequency) {
         DcaFrequency.DAILY->true
         DcaFrequency.WEEKLY->date.dayOfWeek.value==v.config.weekday
@@ -112,7 +130,7 @@ class DcaRepository(private val storage:DcaStorage,private val buyStorage:BuySto
         val existing=s.occurrences.singleOrNull {it.planId==id&&it.scheduledDate==period}
         if(existing?.status==OccurrenceStatus.CREATED)return@withLock buyStorage.read().singleOrNull {it.id==existing.transactionId&&matches(it,existing)}?:throw DcaFailure(DcaProblem.STORAGE)
         revision(p,r);if(!p.enabled)throw DcaFailure(DcaProblem.PAUSED)
-        if(period!=p.nextDate||period>today())throw DcaFailure(DcaProblem.NOT_DUE)
+        if(period!=p.nextDate||period>today()||(p.localStart!=null&&period<p.localStart))throw DcaFailure(DcaProblem.NOT_DUE)
         val occurrence=existing?:run {
             val time=now();val local=time.atZone(ZoneId.of("Asia/Shanghai"))
             val input=BuyInput(p.fund,p.config.amount,p.config.feeRate,local.toLocalDate(),if(local.toLocalTime()<LocalTime.of(15,0))CutoffType.BEFORE_1500 else CutoffType.AFTER_1500,p.config.note)
@@ -130,7 +148,7 @@ class DcaRepository(private val storage:DcaStorage,private val buyStorage:BuySto
         val existing=s.occurrences.singleOrNull {it.planId==id&&it.scheduledDate==date}
         if(existing?.status==OccurrenceStatus.CREATED)return@withLock buyStorage.read().single {it.id==existing.transactionId}
         if(!p.enabled)return@withLock null
-        val c=BundledBuyCalendar.forCode(p.fund.fundCode)?:throw BuyFailure(BuyProblem.CALENDAR_UNAVAILABLE)
+        val c=BundledBuyCalendar.forCode(p.fund.fundCode)
         val due=date.atTime(15,0).atZone(ZoneId.of("Asia/Shanghai")).toInstant()
         if(now()<due||!c.isOpen(date))return@withLock null
         val v=DcaSchedule.version(p,date)?:return@withLock null
@@ -152,8 +170,7 @@ class DcaRepository(private val storage:DcaStorage,private val buyStorage:BuySto
             return@withLock if(t.status==BuyStatus.WAITING_NAV)buys.createFromPlannedNav(existing.input,existing.transactionId,id,existing.scheduledDate,existing.officialNav!!)else t
         }
         if(nav.date>today())throw BuyFailure(BuyProblem.NAV_PROTOCOL)
-        val cutoff=nav.date.atTime(15,0).atZone(ZoneId.of("Asia/Shanghai")).toInstant()
-        val v=p.history.lastOrNull {it.effectiveAt<cutoff}?:return@withLock null
+        val v=DcaSchedule.version(p,nav.date)?:return@withLock null
         if(!DcaSchedule.matches(nav.date,v))return@withLock null
         val occurrence=existing?:run {
             val txId=UUID.nameUUIDFromBytes("ndx-dca:${p.fund.accountId}:$id:${nav.date}".toByteArray(Charsets.UTF_8)).toString()

@@ -10,17 +10,31 @@ import kotlinx.serialization.json.*
 /** An observation baseline, never a BUY or a transaction-state-machine event. */
 object InitialPositionStore {
     fun import(previous:JsonArray,snapshot:JsonObject,excludedUiIds:Set<String> = emptySet()):JsonArray {
-        val rows=previous.toMutableList();val known=rows.map {it.jsonObject.text("fundId")}.toMutableSet()
+        val groups=snapshot.getValue("groups").jsonArray.map { it.jsonObject }
+        val owners=groups.flatMap { group ->
+            group.getValue("funds").jsonArray.map { it.jsonObject.text("fund_id") to group.text("accountId") }
+        }.groupBy({it.first},{it.second})
+        // Keep legacy record IDs and contribution history. Never guess an ambiguous owner.
+        val rows=previous.map { entry ->
+            val row=entry.jsonObject
+            val owner=owners[row.text("fundId")]?.singleOrNull()
+            if(row.text("accountId")==null && owner!=null) JsonObject(row+("accountId" to JsonPrimitive(owner)))
+            else row
+        }.toMutableList()
+        val known=rows.map { it.text("accountId") to it.text("fundId") }.toMutableSet()
         val quotes=snapshot["quotes"]!!.jsonArray.associate {it.jsonObject.text("fund_id") to it.jsonObject}
-        for(group in snapshot["groups"]!!.jsonArray)for(value in group.jsonObject["funds"]!!.jsonArray) {
+        for(group in groups)for(value in group.getValue("funds").jsonArray) {
             val fund=value.jsonObject;val id=fund.text("fund_id")?:continue
-            if("yjb:${group.jsonObject.text("accountId")}:$id" in excludedUiIds)continue
-            if(!known.add(id))continue
+            val account=group.text("accountId")
+            if("yjb:$account:$id" in excludedUiIds)continue
+            if((null to id) in known || !known.add(account to id))continue
             val quote=quotes[id]
             val shares=fund.text("hold_share");val unit=fund.text("hold_cost")
             val cost=fund.text("holding_cost")?:if(shares!=null&&unit!=null)BigDecimal(shares).multiply(BigDecimal(unit)).toPlainString()else null
             rows+=buildJsonObject {
-                put("id","initial:YJB_IMPORT:$id");put("kind","INITIAL_POSITION");put("source","YJB_IMPORT")
+                if(account!=null)put("accountId",account)
+                put("id",if(account==null)"initial:YJB_IMPORT:$id" else "initial:YJB_IMPORT:$account:$id")
+                put("kind","INITIAL_POSITION");put("source","YJB_IMPORT")
                 put("fundId",id);put("fundCode",quote?.text("code")?:fund.text("code")?:"--")
                 put("fundName",quote?.text("short_name")?:fund.text("short_name")?:"基金 $id")
                 put("importedAt",snapshot["lastSyncAt"]!!);put("initialShares",shares?.let(::JsonPrimitive)?:JsonNull)

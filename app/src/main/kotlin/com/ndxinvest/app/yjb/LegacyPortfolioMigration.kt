@@ -44,16 +44,8 @@ internal class LegacyPortfolioMigration(private val context: Context) {
                 else it.copy(status = SellStatus.CANCELLED, problem = null)
             }
             val now = java.time.Instant.now()
-            val today = now.atZone(java.time.ZoneId.of("Asia/Shanghai")).toLocalDate()
-            val localPlans = plans.plans.filter { it.fund.accountId in accounts }.map { plan ->
-                if (!plan.enabled || plan.deleted || plan.nextDate > today) plan
-                else {
-                    val next = DcaSchedule.firstAfter(today, plan.config)
-                    val revision = plan.revision + 1
-                    plan.copy(nextDate = next, updatedAt = now, revision = revision,
-                        history = plan.history + DcaVersion(now, plan.config, true, next, revision))
-                }
-            }
+            val localPlans = plans.plans.filter { it.fund.accountId in accounts }
+                .map { DcaSchedule.migrate(it, now) }
             val planIds = localPlans.map { it.id }.toSet()
             val localPlanState = DcaState(localPlans, plans.occurrences.filter {
                 it.planId in planIds && it.status == OccurrenceStatus.CREATED

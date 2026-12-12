@@ -2,6 +2,19 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'index.html'),'utf8'),adapter=fs.readFileSync(path.join(root,'production-read.js'),'utf8');
 function runtime(native){const commands=[],window={crypto:require('node:crypto').webcrypto},c={window,document:{createElement:()=>({}),head:{append(){}},addEventListener(){}},v2PlanStatus:p=>p?'计划':'未设置'};for(const s of [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].slice(0,2))vm.runInNewContext(s[1],c);window.NDXYjbRead={post:a=>commands.push(a),prepareCreate:text=>JSON.stringify({...JSON.parse(text),requestId:window.crypto.randomUUID()}),acknowledgeCreate:()=>true,...native};vm.runInNewContext(adapter,c);return {window,commands};}
 
+test('scoped imports and cached NAV timestamps survive projection',()=>{
+ const {window:w}=runtime();
+ const holdings=['1','2'].map(account=>({id:'yjb:'+account+':17',fundId:'17'}));
+ const data={holdings,details:holdings,overview:{},lastSyncAt:'2026-10-05T01:00:00Z',navReadAt:'2026-10-02T01:00:00Z'};
+ const initialPositions=['1','2'].map(accountId=>({id:'initial:YJB_IMPORT:'+accountId+':17',accountId,fundId:'17',importedAt:data.lastSyncAt,holdingStartDate:'2026-01-0'+accountId}));
+ w.YjbReadApply({data,initialPositions,accountStatus:'CONNECTED',holdingsStatus:'OFFLINE_CACHE',refreshCycle:{status:'FAILURE',errorMessage:'缓存净值'}});
+ const state=w.V2Store.getState();
+ assert.equal(state.holdingsState.lastSyncAt,data.navReadAt);
+ assert.equal(state.holdingsState.refreshError,'缓存净值');
+ assert.equal(state.details[0].holdingStartDate,'2026-01-01');
+ assert.equal(state.details[1].holdingStartDate,'2026-01-02');
+});
+
 test('native personal statistics update only derived displays and preserve YJB values and transactions',()=>{
  const {window:w}=runtime(),data={holdings:[{id:'yjb:1:17',fundId:'17',amount:'¥1100',profit:'¥100'}],details:[{id:'yjb:1:17',amount:'¥1100',cost:'¥1000',shares:'100',avgNav:'10',profit:'¥100',profitRate:'10%'}],overview:{amount:'¥1100',metrics:['¥1000','¥100','10%','--']}};
  const stat={annualized:'+10.00%',realizedProfit:'¥0.00',cumulativeProfit:'+¥100.00',cumulativeRate:'+10.00%',holdingStartDate:'2025-10-05',holdingDays:365,valuationDate:'2026-10-05',message:''};
