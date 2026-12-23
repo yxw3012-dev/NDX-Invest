@@ -13,6 +13,8 @@ cd frontend-v2
 npm test
 ```
 
+Production 可在「我的 → 数据管理 → 备份」一键导出完整备份：单个明文 JSON（格式 `ndx-invest-backup` v1），包含持仓、初始投入、买卖/撤销记录、定投计划、正式净值与行情缓存、提醒/外观设置及旧版数据；登录凭据、令牌和密钥不导出。文件含财务信息，请妥善保管。
+
 调试包输出到 `app/build/outputs/apk/production/debug/`。默认 Production 包名为 `com.ndxinvest.app`。构建时添加 `-PndxParallelInstall=true` 可使用独立的 `com.ndxinvest.app.parallel` 包名。两者的数据互不共享。升级前核对包名与签名，不要卸载或清除原应用数据。
 
 ## 维护入口

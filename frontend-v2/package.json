@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node scripts/build.cjs",
     "start": "node scripts/serve.cjs",
-    "test": "node --test tests/contracts.test.cjs tests/production-read.test.cjs tests/production-market.test.cjs",
+    "test": "node --test tests/contracts.test.cjs tests/production-read.test.cjs tests/production-market.test.cjs tests/backup-export.test.cjs",
     "test:browser": "node tests/browser.cjs",
     "test:appearance": "node tests/appearance-browser.cjs",
     "test:mine-scroll": "node tests/mine-scroll-browser.cjs",

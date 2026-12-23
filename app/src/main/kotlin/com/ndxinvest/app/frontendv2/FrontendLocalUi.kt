@@ -25,6 +25,59 @@ internal class FrontendLocalUi(private val activity: ComponentActivity, private 
     }
     init { activity.lifecycle.addObserver(lifecycleObserver) }
     private var requestingNotifications = false
+    private var pendingBackupSettings: String? = null
+    private var exportingBackup = false
+    private val backupDocument = activity.registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val settings = pendingBackupSettings
+        pendingBackupSettings = null
+        if (uri == null || settings == null) {
+            exportingBackup = false
+            reply("backup-result", JSONObject().put("ok", false).put("cancelled", true).put("message", "已取消导出，未生成备份文件。"))
+            return@registerForActivityResult
+        }
+        worker.execute {
+            try {
+                val frontend = kotlinx.serialization.json.Json.parseToJsonElement(settings)
+                    .let { it as? kotlinx.serialization.json.JsonObject } ?: kotlinx.serialization.json.JsonObject(emptyMap())
+                val document = kotlinx.coroutines.runBlocking {
+                    com.ndxinvest.app.backup.AndroidBackupExporter(activity).collect(frontend)
+                }
+                val bytes = document.toString().toByteArray(Charsets.UTF_8)
+                val output = activity.contentResolver.openOutputStream(uri, "wt")
+                    ?: throw IllegalStateException("output unavailable")
+                output.use { it.write(bytes) }
+                val counts = document["counts"] as kotlinx.serialization.json.JsonObject
+                fun count(key: String) = (counts[key] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: "0"
+                reply("backup-result", JSONObject().put("ok", true)
+                    .put("message", "备份已导出：持仓 " + count("positions") + " 条，买入 " + count("buyTransactions") +
+                        " 条，卖出 " + count("sellTransactions") + " 条，定投计划 " + count("dcaPlans") + " 个。")
+                    .put("bytes", bytes.size))
+            } catch (e: Exception) {
+                android.util.Log.w("NdxBackup", "Backup export failed", e)
+                reply("backup-result", JSONObject().put("ok", false)
+                    .put("message", "备份导出失败，未生成完整备份。请确认本地数据可正常打开后重试。"))
+            } finally {
+                exportingBackup = false
+            }
+        }
+    }
+    /** One-shot plaintext backup via the system document picker; see BackupExport. */
+    @JavascriptInterface fun exportBackup(frontendSettings: String) { activity.runOnUiThread {
+        if (closed || exportingBackup) return@runOnUiThread
+        if (frontendSettings.length > 1_000_000) {
+            reply("backup-result", JSONObject().put("ok", false).put("message", "备份导出失败：前端设置数据异常。"))
+            return@runOnUiThread
+        }
+        exportingBackup = true
+        pendingBackupSettings = frontendSettings
+        try {
+            backupDocument.launch(com.ndxinvest.app.backup.BackupDocument.fileName(java.time.Instant.now()))
+        } catch (e: Exception) {
+            exportingBackup = false
+            pendingBackupSettings = null
+            reply("backup-result", JSONObject().put("ok", false).put("message", "无法打开系统文件保存，请重试。"))
+        }
+    } }
     private val notificationPermission = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         requestingNotifications = false
         refreshInfo()
@@ -126,5 +179,5 @@ internal class FrontendLocalUi(private val activity: ComponentActivity, private 
             reply("saved", JSONObject().put("key", key).put("image", image))
         } catch (_: Exception) { reply("saved", JSONObject().put("error", "壁纸保存失败，请重试。")) }
     } }
-    fun close() { closed = true; activity.lifecycle.removeObserver(lifecycleObserver); worker.shutdown(); picker.unregister(); notificationPermission.unregister() }
+    fun close() { closed = true; activity.lifecycle.removeObserver(lifecycleObserver); worker.shutdown(); picker.unregister(); notificationPermission.unregister(); backupDocument.unregister() }
 }
