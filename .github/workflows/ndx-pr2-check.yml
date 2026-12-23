@@ -1,0 +1,51 @@
+name: Verify NDX backup in Production
+on:
+  push:
+    branches: [build/ndx-pr2-check]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Verify Android SDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Build frozen frontend and run its tests
+        run: |
+          cd frontend-v2
+          npm run build
+          npm test
+      - name: Test and assemble Production
+        run: |
+          bash gradlew --no-daemon --max-workers=2 :yjb:read:test :app:testProductionDebugUnitTest :market:domain:test :app:assembleProductionDebug
+      - name: Summarize JVM results
+        if: always()
+        shell: python
+        run: |
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          files=sorted(Path('.').glob('**/build/test-results/*/TEST-*.xml'))
+          totals={k:0 for k in ['tests','failures','errors','skipped']}
+          for f in files:
+              elem=ET.parse(f).getroot()
+              for k in totals: totals[k]+=int(elem.get(k,0))
+          print('JVM RESULTS:',len(files),'suites',totals)
+      - name: Preserve temporary CI build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ndx-production-temporary-build
+          path: app/build/outputs/apk/production/debug/*.apk
+          retention-days: 1
+          if-no-files-found: error
