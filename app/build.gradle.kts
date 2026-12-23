@@ -92,6 +92,7 @@ abstract class StageFrontendV2Task : DefaultTask() {
     @get:InputFile abstract val backAdapter: RegularFileProperty
     @get:InputFile abstract val readAdapter: RegularFileProperty
     @get:InputFile abstract val marketAdapter: RegularFileProperty
+    @get:InputFile abstract val backupAdapter: RegularFileProperty
     @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
 
     @TaskAction fun stage() {
@@ -106,6 +107,7 @@ abstract class StageFrontendV2Task : DefaultTask() {
         target.resolve("android-back.js").writeBytes(backAdapter.get().asFile.readBytes())
         target.resolve("production-read.js").writeBytes(readAdapter.get().asFile.readBytes())
         target.resolve("production-market.js").writeBytes(marketAdapter.get().asFile.readBytes())
+        target.resolve("backup-export.js").writeBytes(backupAdapter.get().asFile.readBytes())
     }
 }
 val stageFrontendV2 = tasks.register<StageFrontendV2Task>("stageFrontendV2") {
@@ -113,6 +115,7 @@ val stageFrontendV2 = tasks.register<StageFrontendV2Task>("stageFrontendV2") {
     backAdapter.set(rootProject.layout.projectDirectory.file("frontend-v2/android-back.js"))
     readAdapter.set(rootProject.layout.projectDirectory.file("frontend-v2/production-read.js"))
     marketAdapter.set(rootProject.layout.projectDirectory.file("frontend-v2/production-market.js"))
+    backupAdapter.set(rootProject.layout.projectDirectory.file("frontend-v2/backup-export.js"))
     outputDirectory.set(layout.buildDirectory.dir("generated/frontendV2Assets"))
 }
 

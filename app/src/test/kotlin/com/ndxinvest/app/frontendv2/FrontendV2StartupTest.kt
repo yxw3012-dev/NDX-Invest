@@ -37,8 +37,9 @@ class FrontendV2StartupTest {
             MessageDigest.getInstance("SHA-256").digest(expected).joinToString("") { "%02x".format(it) })
         val adapter=application.assets.open("frontend-v2/production-read.js").bufferedReader().use { it.readText() }
         val market=application.assets.open("frontend-v2/production-market.js").bufferedReader().use {it.readText()}
+        val backup=application.assets.open("frontend-v2/backup-export.js").bufferedReader().use {it.readText()}
         val canonical=expected.toString(Charsets.UTF_8)
-        assertEquals(if(BuildConfig.FLAVOR=="production")canonical.replace("<script>window.V2Pages=","<script>window.NDX_LOCAL_PORTFOLIO=true;\n"+adapter+"</script>\n<script>"+market+"</script>\n<script>window.V2Pages=") else canonical, loaded)
+        assertEquals(if(BuildConfig.FLAVOR=="production")canonical.replace("<script>window.V2Pages=","<script>window.NDX_LOCAL_PORTFOLIO=true;\n"+adapter+"</script>\n<script>"+backup+"</script>\n<script>"+market+"</script>\n<script>window.V2Pages=") else canonical, loaded)
         assertFalse(loaded.contains("window.V2RecordPreview=true;"))
         assertEquals(BuildConfig.FLAVOR=="production",loaded.contains("window.YjbReadApply ="))
         assertEquals(BuildConfig.FLAVOR=="production",loaded.contains("window.MarketReadApply ="))

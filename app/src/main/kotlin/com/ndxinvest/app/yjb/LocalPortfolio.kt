@@ -31,6 +31,9 @@ internal class LocalPortfolio(context: Context) : BuyGateway {
     suspend fun accounts(): Set<String> = legacyAccounts.read().map { it.jsonPrimitive.content }
         .toSet().ifEmpty { setOf(ACCOUNT) }
 
+    /** Raw stored position rows, for the plaintext backup export. */
+    suspend fun positionRows(): JsonArray = positions.read()
+
     suspend fun importPositions(snapshot: JsonObject) {
         val quotes = snapshot.getValue("quotes").jsonArray.map { it.jsonObject }
             .associateBy { it["fund_id"]?.jsonPrimitive?.content }

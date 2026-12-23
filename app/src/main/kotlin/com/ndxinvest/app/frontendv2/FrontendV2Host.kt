@@ -30,6 +30,7 @@ internal class FrontendV2Host(private val activity: ComponentActivity) {
     private val localUi = FrontendLocalUi(activity, { event, data ->
         if (!closed) {
             val script = if (event == "settings-info") "window.V2SettingsInfo?.receive(" + data.toString() + ");"
+                else if (event == "backup-result") "window.V2Backup?.receive(" + data.toString() + ");"
                 else "window.V2Wallpaper?.receive(" + JSONObject.quote(event) + "," + data.toString() + ");"
             webView.evaluateJavascript(script, null)
         }
@@ -98,6 +99,10 @@ internal class FrontendV2Host(private val activity: ComponentActivity) {
             val marker="<script>window.V2Pages="
             check(html.indexOf(marker)>=0) { "Frozen V2 boot marker missing" }
             html=html.replace(marker,"<script>"+adapter+"</script>\n"+marker)
+        }
+        if (BuildConfig.FLAVOR == "production") {
+            val backupAdapter = activity.assets.open("frontend-v2/backup-export.js").bufferedReader().use { it.readText() }
+            html = html.replace("<script>window.V2Pages=", "<script>" + backupAdapter + "</script>\n<script>window.V2Pages=")
         }
         marketController?.let {
             webView.addJavascriptInterface(it,"NDXMarketRead")
