@@ -27,9 +27,16 @@ jobs:
           trap 'tail -n 40 "$RUNNER_TEMP/emulator.log" 2>/dev/null || true' ERR
           SM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           "$SM" --install 'system-images;android-35;google_apis;x86_64' 'emulator' 'platform-tools'
-          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n ndx-test -k 'system-images;android-35;google_apis;x86_64'
+          export ANDROID_USER_HOME="$RUNNER_TEMP/ndx-user" ANDROID_EMULATOR_HOME="$RUNNER_TEMP/ndx-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n ndx-test -k 'system-images;android-35;google_apis;x86_64' --device pixel_4 --path "$ANDROID_AVD_HOME/ndx-test.avd"
+          test -s "$ANDROID_AVD_HOME/ndx-test.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/ndx-test.avd" > "$ANDROID_AVD_HOME/ndx-test.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx ndx-test
           "$ANDROID_HOME/emulator/emulator" -avd ndx-test -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -memory 2048 -cores 2 -gpu swiftshader_indirect -accel on > "$RUNNER_TEMP/emulator.log" 2>&1 </dev/null &
-          for attempt in $(seq 1 100); do if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi; sleep 3; done
+          EMU_PID=$!
+          for attempt in $(seq 1 85); do kill -0 "$EMU_PID"; if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi; sleep 3; done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb install -r apk/*.apk
       - name: Tap Mine → Backup → Export and validate synthetic JSON
