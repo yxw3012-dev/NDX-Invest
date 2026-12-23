@@ -3,7 +3,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||path.join(os.homedir(),'
 const root=path.resolve(__dirname,'..'),canonical=fs.readFileSync(path.join(root,'index.html'),'utf8');
 assert.equal(canonical.match(/<script id="v2-bottom-refresh-runtime">\n([\s\S]*?)\n<\/script>/)[1],fs.readFileSync(path.join(root,'ui/bottom-refresh.js'),'utf8'));
 const html=canonical.replace('<script>window.V2Pages=',`<script>${fs.readFileSync(path.join(root,'production-read.js'),'utf8')}</script><script>${fs.readFileSync(path.join(root,'production-market.js'),'utf8')}</script><script>window.V2Pages=`);
-const market={indexText:'30,807.93',changeText:'+306.37',changePercentText:'+1.00%',marketStatus:'已休市',updatedText:'2026-10-03 04:00',fxText:'6.7050',fxChangeText:'-0.02%',drawdownText:'-13.60%',drawdownRate:'-0.136',performance:Array.from({length:4},()=>['+10.00%','+3.00%','-20.00%','15.00%']),refreshing:false,refreshSucceeded:true};
+const market={indexText:'30,807.93',changeText:'+306.37',changePercentText:'+1.00%',marketStatus:'已休市',updatedText:'2026-10-03 04:00',fxText:'6.7050',fxChangeText:'-0.02%',drawdownText:'-13.60%',drawdownRate:'-0.136',performance:Array.from({length:4},()=>['+10.00%','+3.00%','-20.00%','15.00%']),refreshing:false,refreshSucceeded:true,refreshError:''};
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true}),errors=[];let passed=0;
@@ -19,6 +19,15 @@ const market={indexText:'30,807.93',changeText:'+306.37',changePercentText:'+1.0
   // Reuse frozen fixtures for the read projection; no actual requests or writes.
   {const scripts=[...canonical.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].slice(0,2),vm=require('node:vm'),c={window:{}};scripts.forEach(m=>vm.runInNewContext(m[1],c));const s=c.window.V2Store.getState();data={holdings:s.holdings,details:s.details,overview:s.overview,lastSyncAt:'2026-10-04 12:00'};}
   await applyMarket(market);await applyHolding('READY');await page.waitForTimeout(1900);
+
+  await check('failed startup update keeps cached facts and leaves the manual footer idle',async()=>{
+   await applyMarket({...market,refreshing:true});
+   await applyMarket({...market,refreshSucceeded:false,refreshError:'汇率更新失败'});
+   assert.equal(await home.locator('.index-value').innerText(),market.indexText);
+   assert.equal(await home.locator('#refreshButton').getAttribute('data-refresh-phase'),'idle');
+   assert.equal(await home.locator('#refreshButton.is-expanded').count(),0);
+   assert.deepEqual(await page.evaluate(()=>[marketCommands,readCommands]),[[],[]]);
+  });
 
   await check('arrows align above navigation and blank space belongs to the scroll root',async()=>{
    const nav=await page.locator('.global-nav').boundingBox();
