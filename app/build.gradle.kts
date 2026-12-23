@@ -33,6 +33,8 @@ android {
             dimension = "dataMode"
             if (parallelInstall) {
                 applicationIdSuffix = ".parallel"
+                // Previous parallel APK used versionCode 4; preserve in-place upgrades.
+                versionCode = 5
             }
         }
     }
